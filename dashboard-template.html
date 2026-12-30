@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-PT">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Options Portfolio Manager</title>
+<title>Options Diary</title>
 <style>
 * { margin: 0; padding: 0; }
 body { margin: 0; }
@@ -26,7 +26,7 @@ body { margin: 0; }
   --series-7: #e87ba4; /* magenta */
   --series-8: #eb6834; /* orange */
 
-  --good:     #0ca30c;
+  --good:     #0a7d0a;
   --warning:  #fab219;
   --serious:  #ec835a;
   --critical: #d03b3b;
@@ -51,7 +51,7 @@ body { margin: 0; }
     --series-7: #d55181;
     --series-8: #d95926;
 
-    --good:     #0ca30c;
+    --good:     #3ccb3c;
     --warning:  #fab219;
     --serious:  #ec835a;
     --critical: #d03b3b;
@@ -61,13 +61,13 @@ body { margin: 0; }
   --surface-1: #1a1a19; --plane:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
   --text-muted:#898781; --grid:#2c2c2a; --baseline:#383835; --border: rgba(255,255,255,0.10);
   --series-1:#3987e5; --series-2:#199e70; --series-3:#c98500; --series-4:#008300;
-  --series-5:#9085e9; --series-6:#e66767; --series-7:#d55181; --series-8:#d95926;
+  --series-5:#9085e9; --series-6:#e66767; --series-7:#d55181; --series-8:#d95926; --good:#3ccb3c;
 }
 :root[data-theme="light"] .viz-root {
   --surface-1:#fcfcfb; --plane:#f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
   --text-muted:#898781; --grid:#e1e0d9; --baseline:#c3c2b7; --border: rgba(11,11,11,0.10);
   --series-1:#2a78d6; --series-2:#1baf7a; --series-3:#eda100; --series-4:#008300;
-  --series-5:#4a3aa7; --series-6:#e34948; --series-7:#e87ba4; --series-8:#eb6834;
+  --series-5:#4a3aa7; --series-6:#e34948; --series-7:#e87ba4; --series-8:#eb6834; --good:#0a7d0a;
 }
 </style>
 </head>
@@ -126,7 +126,7 @@ button.secondary { background: transparent; color: var(--text-primary); }
 button:hover { filter: brightness(1.08); }
 .error { color: var(--critical); font-size: 0.82rem; margin-top: 8px; }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
 .tile .value { font-size: 1.6rem; font-weight: 600; font-variant-numeric: proportional-nums; }
 .tile .label { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
@@ -134,8 +134,9 @@ button:hover { filter: brightness(1.08); }
 .tile .value.warn { color: var(--warning); }
 .tile .value.good { color: var(--good); }
 
+.charts > *, .panel { min-width: 0; }
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-@media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .charts { grid-template-columns: 1fr; } .viz-root { padding: 14px; } .viz-root .badge { white-space: normal; } .bullet-row { flex-wrap: wrap; } .bullet-label { width: 100%; } .header-row { flex-wrap: wrap; } select, input { max-width: 100%; } }
 .chart-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; }
 .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.78rem; }
 .bar-label { width: 80px; flex-shrink: 0; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
@@ -151,7 +152,7 @@ button:hover { filter: brightness(1.08); }
 .bullet-track { flex: 1; background: var(--grid); border-radius: 4px; height: 18px; position: relative; }
 .bullet-fill { height: 100%; border-radius: 4px; min-width: 3px; }
 .bullet-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-primary); }
-.bullet-value { width: 190px; flex-shrink: 0; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+.bullet-value { width: 240px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
@@ -184,122 +185,164 @@ tbody tr:hover { background: var(--plane); }
 .idea-card p { margin: 3px 0 0; font-size: 0.8rem; color: var(--text-secondary); }
 
 details summary { cursor: pointer; font-size: 0.8rem; color: var(--text-secondary); margin-top: 8px; }
+.stale { border-left-color: var(--critical); color: var(--text-primary); }
+#inputPanel summary { margin-top: 0; font-size: 0.88rem; }
+select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--plane); color: var(--text-primary); font-size: 0.8rem; }
+.pos { color: var(--good); } .neg { color: var(--critical); }
+#journalBody ul, #cleanList ul { margin: 6px 0 0 18px; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; }
 .empty { color: var(--text-muted); font-size: 0.85rem; padding: 12px 0; }
 </style>
 
 <div class="viz-root">
   <div class="header-row">
     <div>
-      <h1>Options Portfolio Manager</h1>
-      <p class="subtitle">Paste or upload your positions, get a risk read, management actions, and new-trade candidates.</p>
+      <h1>Options Diary</h1>
+      <p class="subtitle" id="dataInfo"></p>
     </div>
-    <button class="theme-btn" id="themeBtn" title="Cycle theme: auto / dark / light">&#127769; Theme: auto</button>
+    <button class="theme-btn" id="themeBtn" title="Mudar tema: auto / escuro / claro">&#127769; Tema: auto</button>
   </div>
 
-  <div class="disclaimer">
-    Educational tool, not personalized investment advice. All analysis runs locally in this page from the data you paste — nothing is fetched from a broker automatically (browser sandboxing blocks that). Suggestions come from simple, editable rules (DTE thresholds, moneyness, % of max profit) — always confirm against live quotes before trading.
-  </div>
-
-  <div class="panel">
-    <h2>1. Your positions</h2>
-    <textarea id="posInput" spellcheck="false"></textarea>
-    <div class="row">
-      <label for="asOf">As of date</label>
-      <input type="date" id="asOf">
-      <label for="netLiq">Net Liq</label>
-      <input type="number" class="bp" id="netLiq" placeholder="e.g. 42200" min="0" step="100">
-      <label for="optionBp">Option BP</label>
-      <input type="number" class="bp" id="optionBp" placeholder="e.g. 33700" min="0" step="100">
-      <label for="stockBp">Stock BP</label>
-      <input type="number" class="bp" id="stockBp" placeholder="e.g. 67400" min="0" step="100">
-      <label for="vix">/VX level</label>
-      <input type="number" class="pct" id="vix" placeholder="e.g. 22" min="0" step="0.1">
-      <button id="analyzeBtn">Analyze portfolio</button>
-      <button class="secondary" id="uploadBtn">Upload file (JSON / CSV)</button>
-      <button class="secondary" id="sampleBtn">Load sample data</button>
-      <input type="file" id="fileInput" accept=".json,.csv,.txt" style="display:none">
-    </div>
-    <div class="row">
-      <label>Mix of allocated buying power —</label>
-      <label for="tgtStock">Stock</label><input type="number" class="pct" id="tgtStock" value="40" min="0" max="100" step="1">%
-      <label for="tgtPremium">Premium selling</label><input type="number" class="pct" id="tgtPremium" value="50" min="0" max="100" step="1">%
-      <label for="tgtMoon">Moon shots</label><input type="number" class="pct" id="tgtMoon" value="10" min="0" max="100" step="1">%
-    </div>
-    <details>
-      <summary>Field reference</summary>
-      <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-        JSON array. Options: <code>{symbol, type:"put"|"call", side:"short"|"long", strike, expiration:"YYYY-MM-DD", qty, credit|cost, currentPrice, underlyingPrice}</code>.
-        Stock: <code>{symbol, type:"stock", qty, costBasis, underlyingPrice}</code>.
-        Optional <code>watchlist</code> array for candidate screening: bare tickers <code>["AMD","COST"]</code>, or enriched objects <code>{symbol, list, price, ivr, liquidity (1-4★), beta, earningsDays, yearHigh, yearLow, etf}</code>. Each candidate is scored against the entry rules (liquidity ≥3★, IVR&gt;30 to sell premium, no earnings within 45 DTE, no long near 52-wk highs, short only ETFs near lows) and given a structure recommendation; missing fields show as "?" and are flagged to confirm manually.
-        Strategy grouping: option legs sharing an underlying and expiration are analyzed as one strategy (vertical, strangle, iron condor, …), so risk and buying power reflect the combined structure — a defined-risk spread uses width − net credit, not naked margin on each leg; a short call covered by held shares waives its margin.
-        Deployment: <strong>Total deployed = Net Liq − Option BP</strong> (equals your broker's BP Usage), shown as a % of Net Liq. Per-bucket = estimated BP used ÷ Net Liq. Buckets: stock = ~50% Reg-T margin of market value; premium selling = net-credit structures with a short leg (defined-risk = width − credit; naked = ~20% of underlying notional, a rough Reg-T-style estimate, not your broker's figure); moon shots = net-debit / long-only structures, capital = debit paid.
-        Total deployment cap is set by /VX (rulebook): ≥25 → deploy up to 50% of total buying power; 20-25 → 45%; 18-20 → 40%; below 18 → 30%. The stock/premium/moon-shot mix percentages above apply to that deployed (allocated) portion, not total buying power.
-        CSV upload: a header row plus columns like Symbol, Type, Call/Put, Quantity (negative = short), Strike Price, Exp Date, Trade Price, Mark, Underlying Last Price. The Call/Put column wins over a generic Type of "Equity Option"; OCC option symbols (e.g. "AAPL 260711P00180000") are decoded automatically; rows with no quantity (broker "Total" lines) are skipped. The parsed result lands in the box above for review — nothing leaves this page.
-      </div>
-    </details>
-    <div class="error" id="errorMsg" style="display:none"></div>
-  </div>
+  <div class="disclaimer stale" id="staleBanner" style="display:none"></div>
 
   <div id="results" style="display:none">
+    <div class="panel" id="todayPanel">
+      <h2>Fazer hoje</h2>
+      <div id="todayList"></div>
+    </div>
+
     <div class="tiles" id="tiles"></div>
-
-    <div class="panel" id="bpPanel" style="display:none">
-      <h2>Buying power deployment &amp; mix vs. target</h2>
-      <p class="subtitle" id="bpSubtitle" style="margin-bottom:14px"></p>
-      <div id="bpChart"></div>
-      <div class="legend" id="bpLegend">
-        <div class="legend-item"><span class="swatch" style="background:var(--text-primary)"></span>Target</div>
-      </div>
-    </div>
-
-    <div class="charts">
-      <div class="chart-card">
-        <h3>Capital at risk by underlying</h3>
-        <div id="allocChart"></div>
-        <div class="legend" id="allocLegend"></div>
-      </div>
-      <div class="chart-card">
-        <h3>Days to expiration</h3>
-        <div id="dteChart"></div>
-        <div class="legend" id="dteLegend"></div>
-      </div>
-    </div>
+    <p class="subtitle" id="greeksNote" style="margin-top:-10px"></p>
 
     <div class="panel">
-      <h2>Positions</h2>
+      <h2>Posições</h2>
       <div style="overflow-x:auto">
         <table id="posTable">
           <thead>
-            <tr><th>Status</th><th>Symbol</th><th>Type</th><th class="num">Strike</th><th>Expiration</th><th class="num">DTE</th><th class="num">Qty</th><th>Note</th></tr>
+            <tr><th>Estado</th><th>Símbolo</th><th>Estratégia</th><th class="num">Strikes</th><th>Vencimento</th><th class="num">DTE</th><th class="num">Qtd.</th><th class="num">P&amp;L</th><th class="num">Δ SPY</th><th class="num">Θ/dia</th><th>Nota</th></tr>
           </thead>
           <tbody id="posTableBody"></tbody>
         </table>
       </div>
     </div>
 
+    <div class="panel" id="bpPanel" style="display:none">
+      <h2>Capital usado e distribuição face ao alvo</h2>
+      <p class="subtitle" id="bpSubtitle" style="margin-bottom:14px"></p>
+      <div id="bpChart"></div>
+      <div class="legend" id="bpLegend">
+        <div class="legend-item"><span class="swatch" style="background:var(--text-primary)"></span>Alvo</div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-card">
+        <h3>Capital em risco por subjacente</h3>
+        <div id="allocChart"></div>
+        <div class="legend" id="allocLegend"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Dias até ao vencimento</h3>
+        <div id="dteChart"></div>
+        <div class="legend" id="dteLegend"></div>
+      </div>
+    </div>
+
     <div class="panel">
-      <h2>Suggested management actions</h2>
+      <h2>Alertas da carteira</h2>
       <div id="actionsList"></div>
+    </div>
+
+    <div class="panel" id="journalPanel" style="display:none">
+      <h2>Diário</h2>
+      <div class="row" style="margin:0 0 12px">
+        <label for="jSource">Fonte</label><select id="jSource"></select>
+        <label for="jYear">Fechados em</label><select id="jYear"></select>
+        <label for="jGroup">Agrupar por</label>
+        <select id="jGroup"><option value="e">Estratégia</option><option value="s">Símbolo</option><option value="ivr">IVR de entrada</option></select>
+      </div>
+      <div id="journalBody"></div>
     </div>
 
     <div class="panel">
       <div class="header-row" style="align-items:center;margin-bottom:10px">
-        <h2 style="margin:0">Option candidates &mdash; premium selling <span style="font-weight:400;color:var(--text-secondary);font-size:0.9rem">(max 8 &middot; TT-OT &sect;A)</span></h2>
-        <button id="uploadWatchBtn">&#128228; Upload watchlist CSV</button>
+        <h2 style="margin:0">Candidatos de opções &mdash; venda de prémio <span style="font-weight:400;color:var(--text-secondary);font-size:0.9rem">(máx. 8)</span></h2>
+        <button id="uploadWatchBtn">&#128228; Carregar watchlist CSV</button>
       </div>
       <div id="ideasList"></div>
     </div>
 
     <div class="panel">
-      <div class="header-row" style="align-items:center;margin-bottom:10px">
-        <h2 style="margin:0">Stock candidates &mdash; directional <span style="font-weight:400;color:var(--text-secondary);font-size:0.9rem">(max 3 &middot; Druckenmiller &middot; TT-OT &sect;B)</span></h2>
-      </div>
+      <h2>Candidatos de ações &mdash; direcional <span style="font-weight:400;color:var(--text-secondary);font-size:0.9rem">(máx. 3 &middot; Druckenmiller)</span></h2>
       <div id="stocksList"></div>
     </div>
+
+    <div class="panel" id="cleanPanel" style="display:none">
+      <h2>Watchlist: símbolos para limpar</h2>
+      <div id="cleanList"></div>
+    </div>
+  </div>
+
+  <details class="panel" id="inputPanel">
+    <summary><strong>Dados e parâmetros</strong> (posições, conta, /VX, alvos)</summary>
+    <textarea id="posInput" spellcheck="false" aria-label="Posições em JSON" style="margin-top:10px"></textarea>
+    <div class="row">
+      <label for="asOf">Data de análise</label>
+      <input type="date" id="asOf">
+      <label for="netLiq">Net Liq</label>
+      <input type="number" class="bp" id="netLiq" placeholder="ex. 42200" min="0" step="any">
+      <label for="optionBp">Option BP</label>
+      <input type="number" class="bp" id="optionBp" placeholder="ex. 33700" min="0" step="any">
+      <label for="stockBp">Stock BP</label>
+      <input type="number" class="bp" id="stockBp" placeholder="ex. 67400" min="0" step="any">
+      <label for="vix">/VX</label>
+      <input type="number" class="pct" id="vix" placeholder="ex. 22" min="0" step="any">
+      <button id="analyzeBtn">Analisar</button>
+      <button class="secondary" id="uploadBtn">Carregar ficheiro (JSON / CSV)</button>
+      <button class="secondary" id="sampleBtn">Dados de exemplo</button>
+      <input type="file" id="fileInput" accept=".json,.csv,.txt" style="display:none">
+    </div>
+    <div class="row">
+      <label>Distribuição do capital usado —</label>
+      <label for="tgtStock">Ações</label><input type="number" class="pct" id="tgtStock" value="40" min="0" max="100" step="1">%
+      <label for="tgtPremium">Venda de prémio</label><input type="number" class="pct" id="tgtPremium" value="50" min="0" max="100" step="1">%
+      <label for="tgtMoon">Moon shots</label><input type="number" class="pct" id="tgtMoon" value="10" min="0" max="100" step="1">%
+    </div>
+    <details>
+      <summary>Referência dos campos</summary>
+      <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;line-height:1.5">
+        JSON. Opções: <code>{symbol, type:"put"|"call", side:"short"|"long", strike, expiration:"AAAA-MM-DD", qty, credit|cost, currentPrice, underlyingPrice}</code>.
+        Ações: <code>{symbol, type:"stock", qty, costBasis, underlyingPrice}</code>.
+        <code>watchlist</code> (opcional): símbolos, ou <code>{symbol, list, price, ivr, iv, liquidity (1-4★), beta, earningsDays, yearHigh, yearLow, etf}</code>.<br>
+        <code>units: {ivr:"percent"|"fraction", iv:"percent"|"fraction"}</code> declara as unidades; sem ele, decide-se pela coluna inteira.<br>
+        Capital usado = Net Liq − Option BP. Por categoria é uma estimativa: ações ~50% do valor (Reg-T); risco definido = perda máxima; strangles = lado maior mais o prémio do outro.
+        Nos futuros a corretora usa SPAN: a estimativa é limitada ao que sobra do total dela.
+      </div>
+    </details>
+    <div class="error" id="errorMsg" style="display:none"></div>
+  </details>
+
+  <div class="disclaimer">
+    Ferramenta educativa, não é aconselhamento de investimento. A análise corre toda nesta página e nenhuma ordem é enviada. Confirma sempre com cotações em direto antes de negociar.
   </div>
 </div>
 
 <script>
+// ---- Regras: muda aqui ----
+const RULES = {
+  manageDte: 21,          // gerir posições com perna vendida
+  gammaDte: 7,
+  profitTarget: 0.50,     // fechar a esta fração do lucro máximo
+  earningsWindow: 45,     // dias sem earnings para vender prémio
+  earningsEstBuffer: 7,   // margem extra quando a data é estimada
+  minCreditCondor: 1 / 3, // crédito mínimo ÷ largura, iron condor
+  minCreditVertical: 1 / 4,
+  maxSpreadPct: 0.10,     // bid/ask até 10% do preço médio...
+  maxSpreadAbs: 0.10,     // ...ou $0,10, o que for maior
+  condorDelta: [0.16, 0.25],   // do mais afastado ao mais próximo
+  verticalDelta: [0.28, 0.35],
+  rate: 0.04,             // taxa sem risco usada nas gregas
+};
+
 const SAMPLE = {
   positions: [
     {symbol:"AAPL", type:"put",  side:"short", strike:180, expiration:"2026-07-11", qty:1, credit:2.10, currentPrice:0.35, underlyingPrice:198.4},
@@ -319,9 +362,18 @@ const SAMPLE = {
 const seriesColors = ['var(--series-1)','var(--series-2)','var(--series-3)','var(--series-4)','var(--series-5)','var(--series-6)','var(--series-7)','var(--series-8)'];
 const seriesHex = ['#2a78d6','#1baf7a','#eda100','#008300','#4a3aa7','#e34948','#e87ba4','#eb6834'];
 
-document.getElementById('asOf').valueAsDate = new Date();
+{ // dia local (valueAsDate = new Date() daria o dia em UTC)
+  const n = new Date();
+  document.getElementById('asOf').valueAsDate = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+}
+let priceDate = null; // dia dos preços carregados; null = os da data de análise
 function loadSample() {
-  document.getElementById('posInput').value = JSON.stringify(SAMPLE, null, 2);
+  priceDate = null;
+  // Vencimentos relativos a hoje, para o exemplo não nascer vencido.
+  const inDays = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const days = [11, 0, 18, 32, 81, 25];
+  const sample = { ...SAMPLE, positions: SAMPLE.positions.map((p, i) => p.expiration ? { ...p, expiration: inDays(days[i]) } : p) };
+  document.getElementById('posInput').value = JSON.stringify(sample, null, 2);
   // Sample account chosen so deployed (Net Liq − Option BP ≈ $48k) reconciles
   // with the sample positions' estimated bucket BP (stock 20k + premium 26.5k + moon 1.5k).
   document.getElementById('netLiq').value = 100000;
@@ -329,11 +381,11 @@ function loadSample() {
   document.getElementById('stockBp').value = 190000;
   document.getElementById('vix').value = 22;
 }
-document.getElementById('sampleBtn').addEventListener('click', loadSample);
+document.getElementById('sampleBtn').addEventListener('click', () => { loadSample(); analyze(); });
 
 // ---- Theme toggle: auto -> dark -> light ----
 const themeBtn = document.getElementById('themeBtn');
-const themeLabels = { auto: '\u{1F313} Theme: auto', dark: '\u{1F319} Theme: dark', light: '☀️ Theme: light' };
+const themeLabels = { auto: '\u{1F313} Tema: auto', dark: '\u{1F319} Tema: escuro', light: '☀️ Tema: claro' };
 // Track our own state: the artifact viewer also stamps data-theme on :root,
 // so reading it back would conflate our choice with the host's.
 let themeState = 'auto';
@@ -370,20 +422,29 @@ document.getElementById('fileInput').addEventListener('change', (ev) => {
       if (text.startsWith('{') || text.startsWith('[')) {
         const parsed = JSON.parse(text);
         data = Array.isArray(parsed) ? { positions: parsed, watchlist: [] } : parsed;
+        priceDate = null;
+        if (data.data && Array.isArray(data.data.positions)) { // portfolio.json inteiro: traz a conta e a data
+          for (const [id, k] of [['netLiq', 'netLiq'], ['optionBp', 'optionBp'], ['stockBp', 'stockBp'], ['vix', 'vix']]) {
+            document.getElementById(id).value = data[k] ?? '';
+          }
+          priceDate = data.asOf || null;
+          data = data.data;
+        }
       } else if (isWatchlistCsv(text)) {
         const asOf = document.getElementById('asOf').valueAsDate || new Date();
-        data = { positions: base.positions || [], watchlist: parseWatchlistCsv(text, asOf) };
+        const wl = parseWatchlistCsv(text, asOf);
+        data = { positions: base.positions || [], watchlist: wl.rows, units: wl.units };
       } else {
-        data = { positions: parseCsv(text), watchlist: base.watchlist || [] };
+        data = { positions: parseCsv(text), watchlist: base.watchlist || [], units: base.units };
+        priceDate = null;
       }
       const hasPos = Array.isArray(data.positions) && data.positions.length > 0;
       const hasWatch = Array.isArray(data.watchlist) && data.watchlist.length > 0;
-      if (!hasPos && !hasWatch) throw new Error('No positions or watchlist symbols recognized in the file.');
+      if (!hasPos && !hasWatch) throw new Error('Não encontrei posições nem símbolos no ficheiro.');
       document.getElementById('posInput').value = JSON.stringify(data, null, 2);
       analyze();
     } catch (e) {
-      errEl.textContent = 'Could not read ' + file.name + ': ' + e.message;
-      errEl.style.display = 'block';
+      showError('Não consegui ler ' + file.name + ': ' + e.message);
     }
   };
   reader.readAsText(file);
@@ -406,9 +467,15 @@ function splitCsvLine(line) {
   return out.map(s => s.trim());
 }
 
+// $ por ponto, por raiz (igual ao diario.py); os dados da API já trazem o multiplicador.
+const FUTURE_MULT = { '/MCL': 100, '/CL': 1000, '/QM': 500, '/MNG': 1000, '/NG': 10000, '/MES': 5, '/ES': 50, '/MNQ': 2, '/NQ': 20,
+  '/M2K': 5, '/RTY': 50, '/MYM': 0.5, '/YM': 5, '/MGC': 10, '/GC': 100, '/SIL': 1000, '/SI': 5000, '/HG': 25000, '/ZC': 50, '/ZS': 50,
+  '/ZW': 50, '/ZM': 100, '/ZL': 600, '/ZB': 1000, '/ZN': 1000, '/ZF': 1000, '/ZT': 2000, '/UB': 1000, '/6E': 125000, '/6J': 12500000,
+  '/6B': 62500, '/6A': 100000, '/6C': 100000, '/6S': 125000, '/6M': 500000 };
+
 function parseCsv(text) {
   const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-  if (lines.length < 2) throw new Error('CSV needs a header row and at least one position row.');
+  if (lines.length < 2) throw new Error('O CSV precisa de cabeçalho e de pelo menos uma posição.');
   const headers = splitCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const col = names => { for (const n of names) { const i = headers.indexOf(n); if (i !== -1) return i; } return -1; };
   const cSymbol = col(['symbol','instrument','instrumentsymbol']);
@@ -424,7 +491,7 @@ function parseCsv(text) {
   const cOpen = col(['avgopenprice','averageopenprice','openprice','tradeprice','costbasis','averageprice','avgprice']);
   const cMark = col(['mark','markprice','currentprice','last','lastprice','price']);
   const cUndPrice = col(['underlyingprice','underlyinglastprice','underlyinglast','underlyingmark','stockprice','spotprice']);
-  if (cSymbol === -1 && cUnderlying === -1) throw new Error('No Symbol column found in the header row.');
+  if (cSymbol === -1 && cUnderlying === -1) throw new Error('Não há coluna Symbol no cabeçalho.');
 
   const num = v => { if (v == null || v === '') return null; const n = parseFloat(String(v).replace(/[$,()]/g, m => m === '(' ? '-' : m === ')' ? '' : '')); return isNaN(n) ? null : n; };
   const occ = /^([A-Z.\/]{1,6})\s*(\d{6})([CP])(\d{8})$/;
@@ -469,12 +536,25 @@ function parseCsv(text) {
       const [mm, dd, yy] = expiration.split('/');
       expiration = (yy.length === 2 ? '20' + yy : yy) + '-' + mm.padStart(2,'0') + '-' + dd.padStart(2,'0');
     }
+    const named = expiration && String(expiration).toLowerCase().match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?$/); // "Jan 29, 2027"
+    if (named && named[1] in MONTHS) {
+      const now = new Date(), iso = y => `${y}-${String(MONTHS[named[1]] + 1).padStart(2, '0')}-${named[2].padStart(2, '0')}`;
+      expiration = iso(named[3] || now.getFullYear());
+      if (!named[3] && expiration < now.toISOString().slice(0, 10)) expiration = iso(now.getFullYear() + 1);
+    }
+    // Sem vencimento válido a regra dos 21 DTE falhava em silêncio.
+    if (type !== 'stock' && !/^\d{4}-\d{2}-\d{2}$/.test(expiration || '')) throw new Error(`Vencimento não reconhecido em ${rawSym}: "${expiration || ''}".`);
+    const fut = rawSym.match(/^\.?(\/[A-Z0-9]{2,3}?)([FGHJKMNQUVXZ]\d{1,2})(?![\d])/);
+    if (fut) symbol = fut[1] + fut[2];
+    const futMult = fut ? FUTURE_MULT[fut[1]] : null;
+    if (fut && futMult == null) throw new Error(`Multiplicador desconhecido para ${rawSym}.`);
+    const futProps = fut ? { future: true, multiplier: futMult } : {};
 
     if (type === 'stock') {
-      return { symbol, type: 'stock', qty, costBasis: openPx ?? 0, underlyingPrice: undPx ?? mark ?? 0 };
+      return { symbol, type: 'stock', qty, costBasis: openPx ?? 0, underlyingPrice: undPx ?? mark ?? 0, ...futProps };
     }
     const side = qty < 0 ? 'short' : 'long';
-    const pos = { symbol, type, side, strike, expiration, qty: Math.abs(qty), currentPrice: mark, underlyingPrice: undPx ?? 0 };
+    const pos = { symbol, type, side, strike, expiration, qty: Math.abs(qty), currentPrice: mark, underlyingPrice: undPx ?? 0, ...futProps };
     if (side === 'short') pos.credit = openPx; else pos.cost = openPx;
     return pos;
   }).filter(Boolean);
@@ -512,7 +592,13 @@ function earnToDays(v, asOf) {
   const today = dayNum(asOf || new Date());
   const baseYear = new Date(today * 86400000).getUTCFullYear();
   const days = (y, mo, d) => Math.round(Date.UTC(y, mo, d) / 86400000 - today);
-  const rolled = (mo, d) => { const n = days(baseYear, mo, d); return n >= 0 ? n : days(baseYear + 1, mo, d); };
+  // Sem ano: uma data passada há pouco é o último relatório, não o do ano que vem.
+  const rolled = (mo, d) => {
+    let n = days(baseYear, mo, d);
+    if (n < 0) n = days(baseYear + 1, mo, d);
+    const past = days(new Date((today + n) * 86400000).getUTCFullYear() - 1, mo, d);
+    return n > 0 && past >= -120 ? past : n;
+  };
 
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);                 // 2026-11-04
   if (m) return days(+m[1], +m[2] - 1, +m[3]);
@@ -532,7 +618,7 @@ function earnToDays(v, asOf) {
 
 function parseWatchlistCsv(text, asOf) {
   const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-  if (lines.length < 2) throw new Error('Watchlist CSV needs a header row and at least one symbol row.');
+  if (lines.length < 2) throw new Error('O CSV precisa de cabeçalho e de pelo menos um símbolo.');
   const headers = splitCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const col = names => { for (const n of names) { const i = headers.indexOf(n); if (i !== -1) return i; } return -1; };
   const cSym = col(['symbol','ticker']);
@@ -544,7 +630,7 @@ function parseWatchlistCsv(text, asOf) {
   const cCorr = col(['corrspy','correlation','corr']);
   const cHigh = col(['52whigh','yearhigh','high52','week52high','fiftytwoweekhigh','52weekhigh']);
   const cLow = col(['52wlow','yearlow','low52','week52low','fiftytwoweeklow','52weeklow']);
-  if (cSym === -1) throw new Error('No Symbol column found in the watchlist CSV.');
+  if (cSym === -1) throw new Error('Não há coluna Symbol no CSV da watchlist.');
 
   const out = [];
   for (const line of lines.slice(1)) {
@@ -565,8 +651,10 @@ function parseWatchlistCsv(text, asOf) {
       yearLow: cLow !== -1 ? wlNum(f[cLow]) : null,
     });
   }
-  if (!out.length) throw new Error('No screenable symbols found in the watchlist CSV.');
-  return out;
+  if (!out.length) throw new Error('Não há símbolos com preço no CSV da watchlist.');
+  // A "%" sign settles the unit; without one, normalizeWatchlist reads the whole column.
+  const pct = c => c !== -1 && lines.slice(1).some(l => /%/.test(splitCsvLine(l)[c] || '')) ? 'percent' : undefined;
+  return { rows: out, units: { ivr: pct(cIvr), iv: pct(cIv) } };
 }
 
 // Data injected by tastytrade_portfolio.py; falls back to the sample demo
@@ -577,7 +665,7 @@ if (EMBEDDED && EMBEDDED.data) {
   if (EMBEDDED.optionBp) document.getElementById('optionBp').value = EMBEDDED.optionBp;
   if (EMBEDDED.stockBp) document.getElementById('stockBp').value = EMBEDDED.stockBp;
   if (EMBEDDED.vix) document.getElementById('vix').value = EMBEDDED.vix;
-  if (EMBEDDED.asOf) document.getElementById('asOf').value = EMBEDDED.asOf;
+  priceDate = EMBEDDED.asOf || null; // a data de análise fica em hoje: os DTE avançam, os preços não
 } else {
   loadSample();
 }
@@ -595,7 +683,18 @@ function applyRanges(list) {
   });
   return list;
 }
-window.addEventListener('DOMContentLoaded', analyze);
+const CHAINS = (EMBEDDED && EMBEDDED.chains) || {};
+window.addEventListener('DOMContentLoaded', () => {
+  if (!(EMBEDDED && EMBEDDED.data)) document.getElementById('inputPanel').open = true;
+  analyze();
+  renderJournal();
+});
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('inputPanel').open = true;
+}
 
 function vixDeploymentTarget(vix) {
   // Pedro's rulebook: /VX <18 → 30%, <20 → 40%, <25 → 45%, ≥25 → 50%.
@@ -617,7 +716,7 @@ function dayNum(v) {
   return Math.floor(v.getTime() / 86400000);
 }
 function dteBetween(asOf, expiration) { return Math.round(dayNum(expiration) - dayNum(asOf)); }
-function fmtMoney(n) { return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString(undefined, {maximumFractionDigits:0}); }
+function fmtMoney(n) { n = Math.round(n); return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString(undefined, {maximumFractionDigits:0}); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 function analyze() {
@@ -626,13 +725,12 @@ function analyze() {
   let data;
   try {
     const raw = document.getElementById('posInput').value.trim();
-    if (!raw) throw new Error('Paste position data or click "Load sample data" first.');
+    if (!raw) throw new Error('Sem posições. Carrega um ficheiro ou os dados de exemplo.');
     const parsed = JSON.parse(raw);
     data = Array.isArray(parsed) ? {positions: parsed, watchlist: []} : parsed;
-    if (!Array.isArray(data.positions)) throw new Error('Expected a "positions" array (or a bare array of positions).');
+    if (!Array.isArray(data.positions)) throw new Error('Falta a lista "positions".');
   } catch (e) {
-    errEl.textContent = 'Could not parse input: ' + e.message;
-    errEl.style.display = 'block';
+    showError('Não consegui ler os dados: ' + e.message);
     document.getElementById('results').style.display = 'none';
     return;
   }
@@ -647,7 +745,141 @@ function analyze() {
     premium: (parseFloat(document.getElementById('tgtPremium').value) || 0) / 100,
     moon: (parseFloat(document.getElementById('tgtMoon').value) || 0) / 100,
   };
-  render(data.positions, applyRanges(data.watchlist || []), asOf, { netLiq, optionBp, stockBp }, mix, vix);
+  const wl = normalizeWatchlist(applyRanges(data.watchlist || []), data.units, asOf);
+  render(data.positions, wl, asOf, { netLiq, optionBp, stockBp }, mix, vix);
+  renderDataInfo(asOf);
+}
+
+function isoDay(v) { return new Date(dayNum(v) * 86400000).toISOString().slice(0, 10); }
+function ptDate(iso) { const p = String(iso).slice(0, 10).split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
+function pxDay(asOf) { return priceDate || isoDay(asOf); }
+
+// Fora das 9:30-16:00 de Nova Iorque (ou ao fim de semana) as cotações são do último fecho.
+// Não conhece feriados.
+function marketClosed(iso) {
+  const at = iso || (EMBEDDED && EMBEDDED.fetchedAt);
+  if (!at) return false;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(at)).map(x => [x.type, x.value]));
+  const m = +p.hour * 60 + +p.minute;
+  return p.weekday === 'Sat' || p.weekday === 'Sun' || m < 570 || m >= 960;
+}
+
+function renderDataInfo(asOf) {
+  const day = pxDay(asOf), age = dteBetween(day, isoDay(asOf));
+  const live = EMBEDDED && priceDate && priceDate === EMBEDDED.asOf;
+  const at = live && EMBEDDED.fetchedAt ? ' às ' + EMBEDDED.fetchedAt.slice(11, 16) : '';
+  document.getElementById('dataInfo').textContent = `Preços de ${ptDate(day)}${at} · análise a ${ptDate(isoDay(asOf))}${live && EMBEDDED.vix && EMBEDDED.vixSource ? ` · /VX ${EMBEDDED.vix} (${EMBEDDED.vixSource})` : ''}`;
+  const b = document.getElementById('staleBanner');
+  const shut = age <= 0 && live && marketClosed();
+  b.style.display = age > 0 || shut ? 'block' : 'none';
+  if (shut) b.innerHTML = '<strong>Mercado fechado quando os dados foram obtidos.</strong> Os preços são do último fecho. Para strikes e créditos fiáveis, corre outra vez com o mercado aberto (14:30-21:00 em Lisboa, quase todo o ano).';
+  if (age > 0) b.innerHTML = `<strong>Preços com ${age} dia${age > 1 ? 's' : ''}.</strong> Os DTE estão atualizados; preços, P&amp;L e gregas são de ${ptDate(day)} e podes ter fechado posições entretanto. Corre o <strong>correr.command</strong> antes de decidir.`;
+}
+
+// ---- Unidades e earnings: resolvidos aqui, uma vez, para toda a lista ----
+// IVR 0-100, IV em fração. Adivinhar valor a valor lia IVR 0,7 como 70 e IV de 180%
+// como 1,8%. A unidade vem declarada; sem declaração, decide a coluna inteira.
+function colUnit(vals, declared, limit, pickFn) {
+  if (declared === 'percent' || declared === 'fraction') return declared;
+  const v = vals.filter(x => x != null && !isNaN(x)).map(Number).sort((a, b) => a - b);
+  if (!v.length) return 'percent';
+  return pickFn(v) <= limit ? 'fraction' : 'percent';
+}
+function toNum(v) { return v == null || v === '' || isNaN(v) ? null : Number(v); }
+
+// Uma data passada é o último relatório: o próximo vem ~91 dias depois, e é estimativa.
+// Com mais de 120 dias os dados estão desatualizados: fica desconhecido.
+function nextEarnings(days) {
+  if (days == null || days >= 0) return { days, est: false };
+  if (days < -120) return { days: null, est: false };
+  while (days < 0) days += 91;
+  return { days, est: true };
+}
+
+function normalizeWatchlist(list, units, asOf) {
+  const rows = (list || []).map(w => typeof w === 'string' ? { symbol: w } : { ...(w || {}) }).filter(w => w.symbol);
+  const u = units || {};
+  const ivrU = colUnit(rows.map(w => w.ivr), u.ivr, 1.5, v => v[v.length - 1]);
+  const ivU = colUnit(rows.map(w => w.iv), u.iv, 1.5, v => v[Math.floor((v.length - 1) / 2)]);
+  rows.forEach(w => {
+    const ivr = toNum(w.ivr), iv = toNum(w.iv);
+    w.ivr = ivr == null ? null : ivrU === 'fraction' ? ivr * 100 : ivr;
+    w.iv = iv == null ? null : ivU === 'percent' ? iv / 100 : iv;
+    const raw = w.earningsDate ? dteBetween(isoDay(asOf), w.earningsDate) : toNum(w.earningsDays);
+    const e = nextEarnings(raw);
+    w.earningsDays = e.days;
+    w.earningsEst = e.days != null && (e.est || !!w.earningsEst);
+  });
+  return rows;
+}
+function earnTxt(w) { return (w.earningsEst ? '~' : '') + w.earningsDays + 'd' + (w.earningsEst ? ' est.' : ''); }
+
+// ---- Black-Scholes (Black-76 nos futuros) ----
+// A API não dá gregas: a IV de cada opção é tirada do seu preço. São estimativas.
+function normCdf(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x >= 0 ? 1 - p : p;
+}
+function bs(type, S, K, T, iv, isFut) {
+  const r = RULES.rate, df = Math.exp(-r * T), F = isFut ? S : S / df;
+  const sd = iv * Math.sqrt(T), d1 = (Math.log(F / K) + sd * sd / 2) / sd, d2 = d1 - sd;
+  const cp = type === 'call' ? 1 : -1;
+  return { price: df * cp * (F * normCdf(cp * d1) - K * normCdf(cp * d2)), delta: (isFut ? df : 1) * cp * normCdf(cp * d1) };
+}
+function impliedVol(type, S, K, T, px, isFut) {
+  if (!(S > 0 && K > 0 && T > 0 && px > 0)) return null;
+  let lo = 0.01, hi = 8;
+  if (px <= bs(type, S, K, T, lo, isFut).price || px >= bs(type, S, K, T, hi, isFut).price) return null;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (bs(type, S, K, T, m, isFut).price < px) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+// Por ação: delta, theta por dia e vega por ponto de IV. null = não dá para estimar.
+function optGreeks(l, pxDate) {
+  const dte = dteBetween(pxDate, l.expiration), S = l.underlyingPrice;
+  if (l.currentPrice == null || !(S > 0) || dte < 0) return null;
+  const T = Math.max(dte, 0.5) / 365;
+  const iv = impliedVol(l.type, S, l.strike, T, l.currentPrice, l.future);
+  if (iv == null) {
+    // Sem valor temporal: comporta-se como o subjacente (muito ITM) ou já não vale nada.
+    const intr = Math.max(0, l.type === 'call' ? S - l.strike : l.strike - S);
+    if (intr > 0 && l.currentPrice >= intr * 0.97 && l.currentPrice <= intr * 1.03) return { delta: l.type === 'call' ? 1 : -1, theta: 0, vega: 0 };
+    return l.currentPrice === 0 ? { delta: 0, theta: 0, vega: 0 } : null;
+  }
+  const now = bs(l.type, S, l.strike, T, iv, l.future);
+  const T2 = Math.max(T - 1 / 365, 1e-6);
+  return { delta: now.delta, theta: bs(l.type, S, l.strike, T2, iv, l.future).price - now.price,
+    vega: bs(l.type, S, l.strike, T, iv + 0.01, l.future).price - now.price, iv };
+}
+// beta: { bySymbol, spy }. bwd = ações de SPY equivalentes; theta e vega em $.
+function groupGreeks(g, pxDate, beta) {
+  let delta = 0, theta = 0, vega = 0;
+  for (const l of g.legs) {
+    const m = l.multiplier || (l.type === 'stock' ? 1 : 100);
+    if (l.type === 'stock') { delta += l.qty * m; continue; }
+    const q = optGreeks(l, pxDate);
+    if (!q) return { delta: null, theta: null, vega: null, bwd: null };
+    const n = (l.side === 'short' ? -1 : 1) * Math.abs(l.qty) * m;
+    delta += q.delta * n; theta += q.theta * n; vega += q.vega * n;
+  }
+  const S = Math.max(0, ...g.legs.map(l => l.underlyingPrice || 0));
+  const b = g.symbol === 'SPY' ? 1 : beta.bySymbol[g.symbol];
+  return { delta, theta, vega, bwd: b != null && beta.spy > 0 && S > 0 ? delta * S * b / beta.spy : null };
+}
+
+// Pior resultado no vencimento, em $ (crédito incluído). Só para risco definido:
+// o payoff é linear entre strikes, basta vê-los a todos e ao zero.
+function expiryPayoffs(legs, mult, netCredit) {
+  const at = S => legs.reduce((s, l) => s + (l.side === 'short' ? -1 : 1) * Math.abs(l.qty) * mult *
+    Math.max(0, l.type === 'call' ? S - l.strike : l.strike - S), netCredit);
+  return [at(0), ...legs.map(l => at(l.strike))];
+}
+// Lucro máximo no vencimento; null se for ilimitado (mais calls compradas que vendidas).
+function maxProfitAtExpiry(legs, mult, netCredit) {
+  const net = legs.filter(l => l.type === 'call').reduce((n, l) => n + (l.side === 'short' ? -1 : 1) * Math.abs(l.qty), 0);
+  return net > 0 ? null : Math.max(...expiryPayoffs(legs, mult, netCredit));
 }
 
 // ---- Strategy grouping ----
@@ -678,26 +910,36 @@ function sideRisk(legs, type, und, mult) {
     const underlyingNotional = und * m * nakedQty;
     const strikeNotional = shStrike * m * nakedQty;
     const otm = type === 'put' ? Math.max(0, und - shStrike) : Math.max(0, shStrike - und);
-    nakedMargin = Math.max(0.20 * underlyingNotional - otm * m * nakedQty, 0.10 * strikeNotional);
+    nakedMargin = Math.max(0.20 * underlyingNotional - otm * m * nakedQty, 0.10 * (type === 'put' ? strikeNotional : underlyingNotional), legs[0].future ? 0 : 2.5 * m * nakedQty);
   }
   return { width, defined: nakedQty === 0, nakedMargin, shortStrike: shStrike, shortQty: shQty, nakedQty };
 }
 
 function structureLabel(legs) {
-  if (legs.length === 1) { const l = legs[0]; return `${l.side} ${l.type}`; }
-  const shP = legs.some(l => l.type === 'put' && l.side === 'short');
-  const loP = legs.some(l => l.type === 'put' && l.side === 'long');
-  const shC = legs.some(l => l.type === 'call' && l.side === 'short');
-  const loC = legs.some(l => l.type === 'call' && l.side === 'long');
+  const PT = { short: 'vendida', long: 'comprada' };
+  if (legs.length === 1) { const l = legs[0]; return `${l.type === 'put' ? 'Put' : 'Call'} ${PT[l.side]}`; }
+  const qty = (type, side) => sumQty(legs.filter(l => l.type === type && l.side === side));
+  const shP = qty('put', 'short'), loP = qty('put', 'long'), shC = qty('call', 'short'), loC = qty('call', 'long');
   if (shP && loP && shC && loC) return 'Iron condor';
-  if (shP && loP && !shC && !loC) return 'Put vertical';
-  if (shC && loC && !shP && !loP) return 'Call vertical';
+  for (const [sh, lo, other, name] of [[shP, loP, shC + loC, 'puts'], [shC, loC, shP + loP, 'calls']]) {
+    if (sh && lo && !other) {
+      const strikes = new Set(legs.map(l => l.strike)).size;
+      if (sh !== lo) return `Ratio spread de ${name}`;
+      if (strikes < 3) return `Spread de ${name}`;
+      return new Set(legs.filter(l => l.side === 'short').map(l => l.strike)).size === 1 ? `Butterfly de ${name}` : `Spreads de ${name}`;
+    }
+  }
   if (shP && shC && loC && !loP) return 'Jade lizard';
-  if (shP && shC && loP && !loC) return 'Reverse jade lizard';
-  if (shP && shC && !loP && !loC) return 'Short strangle/straddle';
-  if (loP && loC && !shP && !shC) return 'Long strangle/straddle';
-  return `${legs.length}-leg combo`;
+  if (shP && shC && loP && !loC) return 'Jade lizard invertido';
+  const same = new Set(legs.map(l => l.strike)).size === 1 ? 'Straddle' : 'Strangle';
+  if (shP && shC) return `${same} vendido`;
+  if (loP && loC && !shP && !shC) return `${same} comprado`;
+  if (!loP && !loC) return `${shP ? 'Puts' : 'Calls'} vendidas`;
+  if (!shP && !shC) return `${loP ? 'Puts' : 'Calls'} compradas`;
+  return `Combinação de ${legs.length} pernas`;
 }
+
+function loneCollar(legs) { return legs.length === 2 && legs.some(l => l.type === 'put' && l.side === 'long') && legs.some(l => l.type === 'call' && l.side === 'short'); }
 
 function strikesLabel(legs) {
   return legs.slice().sort((a, b) => a.strike - b.strike)
@@ -734,32 +976,38 @@ function makeOptionGroup(legs, asOf, sharePool) {
     }
   }
 
-  const definedWidth = Math.max(put.width, call.width); // one tested side at a time
-  const nakedMargin = put.nakedMargin + call.nakedMargin;
+  // Só um dos lados pode ser testado de cada vez: conta o lado maior. Num strangle
+  // a margem Reg-T soma-lhe o prémio atual do outro lado, não a margem dele.
+  const reqP = put.nakedMargin + put.width, reqC = call.nakedMargin + call.width;
+  const premOf = type => legs.filter(l => l.type === type && l.side === 'short')
+    .reduce((s, l) => s + (l.currentPrice ?? optPrem(l)) * mult * Math.abs(l.qty), 0);
 
   let bucket, bpUse, maxLoss;
-  if (netCredit >= 0 && shorts.length) {
-    bucket = 'premium';
-    const spreadLoss = Math.max(0, definedWidth - netCredit);
+  if (shorts.length) {
+    bucket = netCredit >= 0 || covered || !(put.defined && call.defined) ? 'premium' : 'moon';
     if (put.defined && call.defined) {
-      bpUse = spreadLoss > 0 ? spreadLoss : definedWidth;
-      maxLoss = spreadLoss;
+      // Calls cobertas por ações saem da conta: o risco delas está nas ações.
+      const own = covered ? legs.filter(l => l.type !== 'call') : legs;
+      maxLoss = own.length ? Math.max(0, -Math.min(...expiryPayoffs(own, mult, netCredit))) : 0;
+      bpUse = maxLoss;
     } else {
-      bpUse = nakedMargin + spreadLoss;
-      maxLoss = null; // undefined risk on the naked side
+      maxLoss = null; // risco indefinido
+      bpUse = Math.max(reqP, reqC);
+      if (put.nakedMargin > 0 && call.nakedMargin > 0) bpUse += reqP > reqC ? premOf('call') : reqP < reqC ? premOf('put') : Math.max(premOf('put'), premOf('call'));
     }
   } else {
-    bucket = 'moon'; // net debit / purely long — capital at risk is the debit paid
+    bucket = 'moon'; // só compradas: o risco é o débito pago
     const debit = Math.max(0, -netCredit);
     bpUse = debit; maxLoss = debit;
   }
 
   return {
-    kind: 'option', symbol, expiration, dte, und, legs, shorts, mult, isFuture,
+    kind: 'option', symbol, expiration, dte, und, legs, shorts, mult, isFuture, nakedCalls: call.nakedQty,
     netCredit, bucket, bpUse: Math.max(0, bpUse), maxLoss,
+    maxProfit: shorts.length ? maxProfitAtExpiry(legs, mult, netCredit) : null,
     definedRisk: maxLoss != null, covered,
     exposure: Math.max(0, bpUse),
-    structure: (isFuture ? '/ ' : '') + structureLabel(legs),
+    structure: covered && loneCollar(legs) ? 'Collar' : structureLabel(legs),
     strikes: strikesLabel(legs),
     contracts: Math.max(...legs.map(l => Math.abs(l.qty))),
   };
@@ -775,8 +1023,62 @@ function makeStockGroup(p) {
     kind: 'stock', symbol: p.symbol, expiration: null, dte: null, legs: [p], shorts: [],
     netCredit: 0, bucket: 'stock', bpUse: Math.abs(notional) * marginFactor, maxLoss: null,
     definedRisk: true, covered: false, exposure: Math.abs(notional), mult, isFuture: !!p.future,
-    structure: p.future ? 'Future' : 'Stock', strikes: '—', contracts: p.qty,
+    structure: p.future ? 'Futuro' : 'Ações', strikes: '—', contracts: p.qty,
   };
+}
+
+// Calendário, diagonal ou PMCC: a perna comprada vence depois da vendida, do mesmo
+// tipo. Avaliadas à parte, a vendida parecia a descoberto e a comprada uma aposta.
+function makeTimeSpread(shorts, longs, asOf) {
+  const legs = [...shorts, ...longs], mult = legs[0].multiplier || 100;
+  const symbol = legs[0].symbol, expiration = shorts[0].expiration, expLong = longs[0].expiration;
+  const und = Math.max(0, ...legs.map(l => l.underlyingPrice || 0));
+  const netCredit = legs.reduce((s, l) => s + (l.side === 'short' ? 1 : -1) * optPrem(l) * mult * Math.abs(l.qty), 0);
+  let adverse = 0, names = [];
+  shorts.forEach((s, i) => {
+    const l = longs[i];
+    const w = s.type === 'call' ? Math.max(0, l.strike - s.strike) : Math.max(0, s.strike - l.strike);
+    adverse = Math.max(adverse, w * mult * Math.abs(s.qty)); // só um lado é testado
+    names.push(l.strike === s.strike ? 'Calendário'
+      : s.type === 'call' && l.strike < s.strike && und > l.strike && dteBetween(asOf, expLong) >= 90 ? 'PMCC' : 'Diagonal');
+  });
+  const maxLoss = Math.max(0, adverse - netCredit);
+  return { kind: 'option', symbol, expiration, expLong, dte: dteBetween(asOf, expiration), und, legs, shorts, mult,
+    isFuture: legs.some(l => l.future), netCredit, bucket: 'premium', bpUse: maxLoss, maxLoss, definedRisk: true,
+    covered: false, exposure: maxLoss, structure: names[0] + (shorts.length > 1 ? ' duplo' : ''),
+    strikes: strikesLabel(legs), contracts: Math.max(...shorts.map(l => Math.abs(l.qty))) };
+}
+
+// Tira de byKey os pares vendida/comprada de vencimentos diferentes. Uma perna só está
+// livre para isso se, no seu vencimento, não houver pernas do lado contrário e do mesmo
+// tipo (essas já formam um spread). O que sobra fica no grupo onde estava.
+function extractTimeSpreads(byKey, asOf) {
+  const out = [], left = new Map();
+  const [symOf, expOf] = [k => k.split('|')[0], k => k.split('|')[1]];
+  const keys = Object.keys(byKey).sort((a, b) => expOf(a).localeCompare(expOf(b)));
+  Object.values(byKey).flat().forEach(l => left.set(l, Math.abs(l.qty)));
+  const free = (k, side) => byKey[k].filter(l => l.side === side && !byKey[k].some(x => x.type === l.type && x.side !== side));
+  for (const ks of keys) {
+    for (const kl of keys) {
+      if (symOf(ks) !== symOf(kl) || !(expOf(kl) > expOf(ks))) continue;
+      const pairs = [], longs = free(kl, 'long');
+      for (const s of free(ks, 'short')) {
+        for (const l of longs.slice().sort((a, b) => Math.abs(a.strike - s.strike) - Math.abs(b.strike - s.strike))) {
+          const n = l.type === s.type ? Math.min(left.get(s), left.get(l)) : 0;
+          if (n <= 1e-9) continue;
+          pairs.push({ s: { ...s, qty: n }, l: { ...l, qty: n } });
+          left.set(s, left.get(s) - n); left.set(l, left.get(l) - n);
+        }
+      }
+      const double = pairs.length === 2 && pairs[0].s.type !== pairs[1].s.type && pairs[0].s.qty === pairs[1].s.qty;
+      (double ? [pairs] : pairs.map(x => [x])).forEach(ps => out.push(makeTimeSpread(ps.map(x => x.s), ps.map(x => x.l), asOf)));
+    }
+  }
+  keys.forEach(k => {
+    byKey[k] = byKey[k].filter(l => left.get(l) > 1e-9).map(l => left.get(l) === Math.abs(l.qty) ? l : { ...l, qty: left.get(l) });
+    if (!byKey[k].length) delete byKey[k];
+  });
+  return out;
 }
 
 function buildGroups(positions, asOf) {
@@ -789,6 +1091,7 @@ function buildGroups(positions, asOf) {
     const k = p.symbol + '|' + (p.expiration || '');
     (byKey[k] = byKey[k] || []).push(p);
   });
+  groups.push(...extractTimeSpreads(byKey, asOf));
   // Nearest expiration claims the shares first — that's the short call most at
   // risk of assignment — so cover is allocated deterministically, not by row order.
   Object.keys(byKey)
@@ -797,54 +1100,62 @@ function buildGroups(positions, asOf) {
   return groups;
 }
 
-function classifyGroup(g) {
+// A regra dos 20% não serve para futuros (a corretora usa SPAN, bem mais baixo). O total
+// da corretora é certo: os futuros não podem usar mais do que sobra das outras posições.
+function capFutureBp(groups, deployed) {
+  if (deployed == null) return;
+  const sum = gs => gs.reduce((s, g) => s + g.bpUse, 0);
+  const fut = groups.filter(g => g.isFuture), est = sum(fut), room = Math.max(0, deployed - sum(groups.filter(g => !g.isFuture)));
+  if (est > room) fut.forEach(g => { g.bpUse *= room / est; });
+}
+
+function groupPnl(g) {
   if (g.kind === 'stock') {
     const p = g.legs[0];
-    const pl = (p.underlyingPrice - p.costBasis) * p.qty * (g.mult || 1);
-    return { status: 'info', note: `Unrealized ${pl >= 0 ? 'gain' : 'loss'} ${fmtMoney(pl)}` };
+    return p.underlyingPrice > 0 ? (p.underlyingPrice - p.costBasis) * p.qty * (g.mult || 1) : null;
   }
-  const dte = g.dte;
-  const hasShort = g.shorts.length > 0;
-  const shortITM = g.shorts.some(l => l.type === 'put' ? g.und < l.strike : g.und > l.strike);
-  const riskTxt = g.definedRisk ? (g.maxLoss > 0 ? `max loss ${fmtMoney(g.maxLoss)}` : 'defined risk') : 'undefined risk';
+  if (g.legs.some(l => l.currentPrice == null || (l.credit ?? l.cost) == null)) return null;
+  return g.legs.reduce((s, l) => s + (l.side === 'short' ? 1 : -1) * (optPrem(l) - l.currentPrice) * (g.mult || 100) * Math.abs(l.qty), 0);
+}
 
-  let captured = null;
-  if (hasShort && g.netCredit > 0 && g.legs.every(l => l.currentPrice != null)) {
-    const closeCost = g.legs.reduce((s, l) => s + (l.side === 'short' ? 1 : -1) * l.currentPrice * (g.mult || 100) * Math.abs(l.qty), 0);
-    captured = (g.netCredit - closeCost) / g.netCredit;
-  }
+// Estado e, quando há algo a fazer, a ação e a urgência (menor = primeiro).
+// Ordem das regras: strike testado, lucro-alvo, tempo.
+function classifyGroup(g) {
+  const pnl = groupPnl(g);
+  if (g.kind === 'stock') return { pnl, status: 'info', note: '' };
+  const dte = g.dte, hasShort = g.shorts.length > 0;
+  const itm = l => g.und > 0 && (l.type === 'put' ? g.und < l.strike : g.und > l.strike);
+  const tested = g.shorts.filter(itm);
+  const riskTxt = !g.definedRisk ? 'risco indefinido' : g.covered && !(g.maxLoss > 0) ? 'call coberta' : `perda máx. ${fmtMoney(g.maxLoss)}`;
+  const captured = hasShort && g.maxProfit > 0 && pnl != null ? pnl / g.maxProfit : null;
+  const pct = captured != null ? Math.floor(captured * 100 + 1e-9) : null;
+  const out = (status, urgency, action, note) => ({ pnl, captured, status, urgency, action, note });
 
+  if (dte != null && dte < 0) return out('warning', 0.5, 'Confirmar', `Venceu há ${-dte} dia${dte < -1 ? 's' : ''}: os dados são antigos.`);
   if (hasShort) {
-    if (shortITM && dte != null && dte <= 21 && !g.definedRisk) {
-      return { status: 'critical', note: `Short leg ITM, ${dte} DTE, undefined risk — high assignment/loss risk. Roll or close.` };
+    if (tested.length) {
+      const k = tested.map(l => l.strike + (l.type === 'put' ? 'P' : 'C')).join(' e ');
+      if (g.covered && !g.nakedCalls && tested.every(l => l.type === 'call')) {
+        return out('warning', 1.5, 'Decidir', `Call coberta ${k} ITM a ${dte} DTE: deixar exercer ou rolar.`);
+      }
+      const late = dte != null && dte <= RULES.manageDte;
+      return out(late && !g.definedRisk ? 'critical' : 'serious', late ? 0 : 1, late ? 'Fechar ou rolar' : 'Defender',
+        `Strike vendido ${k} testado, ${dte} DTE, ${riskTxt}.`);
     }
-    if (shortITM && dte != null && dte <= 21) {
-      return { status: 'serious', note: `Short leg ITM, ${dte} DTE — assignment possible; ${riskTxt}. Plan a roll/close.` };
-    }
-    if (shortITM) {
-      return { status: 'serious', note: `Short leg ITM — monitor assignment; ${riskTxt}.` };
-    }
-    if (dte != null && dte <= 7) {
-      return { status: 'warning', note: `${dte} DTE — gamma risk rising, consider closing or rolling.` };
-    }
-    if (captured != null && captured >= 0.5) {
-      return { status: 'good', note: `${Math.round(captured*100)}% of max profit captured — consider closing to de-risk.` };
-    }
-    return { status: 'good', note: captured != null ? `${Math.round(captured*100)}% of max profit — on track, hold. ${g.covered ? 'Covered call.' : riskTxt}.` : `OTM, on track — hold (${riskTxt}).` };
+    if (captured != null && captured >= RULES.profitTarget) return out('good', 2, g.structure === 'Call vendida' ? 'Recomprar a call' : 'Fechar', `${pct}% do lucro máximo captado (alvo ${RULES.profitTarget * 100}%), ${dte} DTE.`);
+    if (dte != null && dte <= RULES.gammaDte) return out('serious', 2.5, 'Fechar ou rolar', `${dte} DTE: risco de gamma, ${riskTxt}.`);
+    if (dte != null && dte <= RULES.manageDte) return out('warning', 3, 'Gerir', `${dte} DTE, regra dos ${RULES.manageDte}: fechar ou rolar a crédito${pct != null ? ` (${pct}% do lucro máximo)` : ''}, ${riskTxt}.`);
+    const miss = g.und > 0 ? '' : ' Sem preço do subjacente: não sei se está ITM.';
+    return out('good', null, null, `Manter${pct == null ? '' : pct >= 0 ? `: ${pct}% do lucro máximo` : ': abaixo do preço de entrada'}, ${riskTxt}.${miss}`);
   }
-  // purely long / debit structure
-  if (dte != null && dte <= 21) {
-    return { status: 'warning', note: `${dte} DTE — time decay accelerating, reassess thesis (${riskTxt}).` };
-  }
-  return { status: 'good', note: `Hold, monitor thesis — no immediate time pressure (${riskTxt}).` };
+  if (dte != null && dte <= RULES.manageDte) return out('warning', 4, 'Reavaliar', `${dte} DTE: a perda de valor temporal acelera, ${riskTxt}.`);
+  return out('good', null, null, `Manter, vigiar a tese (${riskTxt}).`);
 }
 
 // ---- Watchlist screening (Pedro's entry rules) ----
 // Liquidity >= 3*, sell premium only when IVR > 30, never into earnings,
 // no long entries near 52-wk highs, short only ETFs near 52-wk lows.
 // Each candidate is scored and given a concrete structure recommendation.
-function normIvr(v) { if (v == null || isNaN(v)) return null; v = Number(v); return v <= 1.5 ? v * 100 : v; }
-
 // Theme map for de-clustering: correlated names share a theme so the screen
 // won't stack them (e.g. both SMH and MU) or pile onto a theme you already hold.
 const THEMES = {
@@ -874,16 +1185,17 @@ const ETFS = new Set(['SPY','QQQ','IWM','DIA','VOO','VTI','RSP','MDY',
   'GLD','SLV','GDX','GDXJ','USO','UNG','DBA','DBC','URA','LIT','TAN','ICLN','COPX','PPLT',
   'TLT','IEF','SHY','HYG','JNK','LQD','TIP','AGG','BND','EMB',
   'FXI','EEM','EWZ','EWW','EWJ','EWG','EWU','EFA','VEA','VWO','KWEB','ASHR','INDA','EPI',
-  'ARKK','ARKG','IBIT','FBTC','BITO','ETHE','GBTC','KRE','KBE','ITB','JETS','IYT','IGV','HACK','BOTZ','MOO','PBW','VNQ','IYR']);
+  'ARKK','ARKG','IBIT','FBTC','BITO','ETHE','GBTC','KRE','KBE','ITB','JETS','IYT','IGV','HACK','BOTZ','MOO','PBW','VNQ','IYR',
+  'IEI','TBT','UUP','FXE','FXB','FXY','FXF','FXC','FXA','CORN','DBB','DBE','IAU','PALL','UVXY','VXX','SH','RSX','BOXX',
+  'CIBR','DXJ','EWY','EWA','EWH','EWT','EZU','FEZ','TUR','IBB','OIH','QQQJ','MJ','MSOS','BLOK','ARKF']);
 function isEtfSym(sym) { return ETFS.has(String(sym || '').toUpperCase()); }
 
 // ---- TT-OT strategy engine ----
 // Ports the Tastytrade "new trades" methodology (skill TT-OT) into the dashboard:
-// volatility regime -> directional assumption -> best of the 9 allowed strategies
+// volatility regime -> directional assumption -> best-fitting of 5 strategies
 // -> ~45 DTE, concrete strikes at ~16Δ (1σ) / ~30Δ (½σ), sizing and a management
 // plan. Pedro's rules win over TT defaults (IVR>30, no earnings, no longs near
 // highs, short only ETFs, prefer defined risk / undefined only with loose BP).
-function normIv(v) { if (v == null || isNaN(v)) return null; v = Number(v); return v > 1.5 ? v / 100 : v; }
 function roundStrike(price, x) {
   if (x == null || isNaN(x)) return null;
   const step = price >= 200 ? 5 : price >= 50 ? 1 : 0.5;
@@ -891,15 +1203,87 @@ function roundStrike(price, x) {
 }
 function fmtStk(x) { return x == null ? '?' : (Math.round(x * 100) / 100).toString(); }
 
-// The 9 allowed strategies, chosen mechanically. c = {price, ivr, iv(fraction|null),
-// isEtf, nearHigh, nearLow, bp}. Returns {strategy, assumption, rec, plan[]}.
+// ---- Cadeia real ----
+// Linhas [strike, bid, ask] -> preço médio, delta (da IV da própria opção) e liquidez.
+function chainRows(rows, type, S, T) {
+  return (rows || []).map(([k, bid, ask]) => {
+    const mid = (bid + ask) / 2, iv = impliedVol(type, S, k, T, mid);
+    return { k, bid, ask, mid, type, delta: iv == null ? null : Math.abs(bs(type, S, k, T, iv).delta),
+      liquid: bid > 0 && ask - bid <= Math.max(RULES.maxSpreadPct * mid, RULES.maxSpreadAbs) + 1e-9 };
+  }).filter(r => r.delta != null);
+}
+function nearestDelta(rows, target) {
+  const r = rows.reduce((b, x) => !b || Math.abs(x.delta - target) < Math.abs(b.delta - target) ? x : b, null);
+  return r && Math.abs(r.delta - target) <= 0.06 ? r : null;
+}
+// Asa comprada mais afastada que a vendida, perto da largura pedida.
+function wingFor(rows, sh, w) {
+  const dir = sh.type === 'put' ? -1 : 1;
+  const c = rows.filter(r => (r.k - sh.k) * dir > 0);
+  return c.reduce((b, r) => !b || Math.abs(Math.abs(r.k - sh.k) - w) < Math.abs(Math.abs(b.k - sh.k) - w) ? r : b, null);
+}
+// Procura a estrutura com a asa mais larga e a vendida mais afastada que ainda paga o
+// crédito mínimo. Com asas de 1σ e 16Δ um condor paga ~15% da largura: por isso
+// estreita as asas e, no iron condor, aproxima até 25Δ.
+function searchCredit(sides, sig, deltas, minRatio) {
+  let best = null;
+  for (const f of [1, 0.75, 0.5, 0.35, 0.25, 0]) {
+    for (let d = deltas[0]; d <= deltas[1] + 1e-9; d += 0.01) {
+      const legs = [];
+      for (const rows of sides) {
+        const sh = nearestDelta(rows, d), lo = sh && wingFor(rows, sh, f * sig);
+        if (!lo || sh.delta < deltas[0] - 0.02 || sh.delta > deltas[1] + 0.02) { legs.length = 0; break; }
+        legs.push([sh, lo]);
+      }
+      if (!legs.length) continue;
+      const width = Math.max(...legs.map(([a, b]) => Math.abs(a.k - b.k)));
+      const credit = legs.reduce((s, [a, b]) => s + a.mid - b.mid, 0);
+      const r = { legs, width, credit, ratio: credit / width, pop: 1 - legs.reduce((s, [a]) => s + a.delta, 0) };
+      if (r.ratio >= minRatio && r.ratio < 1) return { ...r, ok: true };
+      if (!best || r.ratio > best.ratio) best = r;
+    }
+  }
+  return best;
+}
+function legTxt(r, side) { return `${side} ${fmtStk(r.k)}${r.type === 'put' ? 'P' : 'C'}`; }
+
+// Preenche a estratégia com contratos reais. {ok, why, structure, credit, bpr, pop, exp, dte}
+function priceStrategy(strategy, chain, S, iv) {
+  const T = chain.dte / 365, sig = S * iv * Math.sqrt(T);
+  const allP = chainRows(chain.puts, 'put', S, T), allC = chainRows(chain.calls, 'call', S, T);
+  const P = allP.filter(r => r.liquid), C = allC.filter(r => r.liquid);
+  const base = { exp: chain.expiration, dte: chain.dteNow ?? chain.dte };
+  const wide = 'bid/ask demasiado largo ou sem strikes perto do delta pretendido';
+  const no = why => ({ ...base, ok: false, why, wide: why === wide });
+  const D = RULES.condorDelta, V = RULES.verticalDelta;
+  if (strategy === 'Iron Condor' || strategy.endsWith('Credit Spread')) {
+    const condor = strategy === 'Iron Condor';
+    const sides = condor ? [P, C] : [strategy.startsWith('Put') ? P : C];
+    const min = condor ? RULES.minCreditCondor : RULES.minCreditVertical;
+    const r = searchCredit(sides, sig, condor ? D : V, min);
+    if (!r) return no(wide);
+    if (!r.ok) return no(`crédito máximo de ${Math.round(r.ratio * 100)}% da largura, abaixo do mínimo de ${Math.round(min * 100)}%`);
+    return { ...base, ok: true, credit: r.credit, pop: r.pop, bpr: (r.width - r.credit) * 100,
+      structure: r.legs.map(([a, b]) => `${legTxt(a, 'Vender')} (${Math.round(a.delta * 100)}Δ) / ${legTxt(b, 'Comprar')}`).join('  +  '),
+      ratio: r.ratio };
+  }
+  const shorts = strategy === 'Short Strangle' ? [nearestDelta(P, 0.16), nearestDelta(C, 0.16)] : [nearestDelta(P, 0.30)];
+  if (shorts.some(r => !r)) return no(wide);
+  const legs = shorts.map(r => ({ symbol: '-', type: r.type, side: 'short', strike: r.k, qty: 1, credit: r.mid, currentPrice: r.mid, underlyingPrice: S }));
+  return { ...base, ok: true, credit: shorts.reduce((s, r) => s + r.mid, 0), pop: 1 - shorts.reduce((s, r) => s + r.delta, 0),
+    bpr: makeOptionGroup(legs, chain.expiration, {}).bpUse,
+    structure: shorts.map(r => `${legTxt(r, 'Vender')} (${Math.round(r.delta * 100)}Δ)`).join('  +  ') };
+}
+
+// Picks one of 5 strategies: Short Strangle, Short Put, Put/Call Credit Spread, Iron
+// Condor. c = {price, ivr, iv (fraction|null), isEtf, nearHigh, nearLow, bp, chain}.
+// Returns {strategy, assumption, rec, plan[], rejected?}.
 function pickTastyStrategy(c) {
   const P = c.price;
   const sig = (P != null && c.iv != null) ? P * c.iv * Math.sqrt(45 / 365) : null; // 1σ @45 DTE
   const half = sig != null ? sig * 0.5 : null;                                     // ~30Δ proxy
   const strongIv = c.ivr != null && c.ivr > 50;
   const step = P != null ? (P >= 200 ? 5 : P >= 50 ? 1 : 0.5) : 1;
-  const width = sig != null ? Math.max(roundStrike(P, sig), step) : null;          // ~1σ wing
 
   // "Trade small": short-strangle BPR ≈ 18% of notional; undefined risk allowed
   // only when that fits in ≤10% of total BP (loose BP). Unknown BP -> prefer defined.
@@ -909,7 +1293,7 @@ function pickTastyStrategy(c) {
   // Directional assumption — neutral by default (TT), constrained by Pedro's rules.
   let assumption;
   if (c.nearHigh) assumption = 'Neutro / baixista (perto de máx.)';
-  else if (c.nearLow && !c.isEtf) assumption = 'Bullish (perto de mín., só CSP defensiva)';
+  else if (c.nearLow && !c.isEtf) assumption = 'Altista (perto do mínimo, só puts defensivas)';
   else if (c.nearLow && c.isEtf) assumption = 'Neutro (ETF em mín., reversão)';
   else assumption = 'Neutro';
 
@@ -921,69 +1305,91 @@ function pickTastyStrategy(c) {
   const mgmtDef = 'Fechar a 50% do crédito · 21 DTE fechar/rolar a crédito · risco definido: NÃO ajustar · IVR<20 fechar';
   const mgmtUndef = 'Fechar a 50% do crédito · 21 DTE fechar/rolar a crédito · defender lado testado (rolar a crédito) · IVR<20 fechar';
 
+  // Estimativa coerente com o crédito mínimo: com 16Δ e asas de 1σ um condor só paga
+  // ~15% da largura. A ~23Δ com asas de 0,35σ paga ~1/3; o vertical a 30Δ com 0,25σ, ~1/4.
+  const wing = f => sig != null ? Math.max(roundStrike(P, sig * f), step) : null;
+  const wC = wing(0.35), wV = wing(0.25);
+  const kP = sig != null ? roundStrike(P, P - 0.75 * sig) : null, kC = sig != null ? roundStrike(P, P + 0.75 * sig) : null;
+  const condorEst = sig != null ? `Vender ${fmtStk(kP)}P (~23Δ) / Comprar ${fmtStk(kP - wC)}P  +  Vender ${fmtStk(kC)}C (~23Δ) / Comprar ${fmtStk(kC + wC)}C` : 'Vender put e call a ~23Δ, asas estreitas';
+
   let strategy, structure, pop, risk, mgmt, defined, alt = null;
 
   if (c.nearHigh && c.isEtf) {
     strategy = 'Call Credit Spread'; defined = true;
-    structure = sig != null ? `Sell ${fmtStk(sC30)} C (~30Δ) / Buy ${fmtStk(roundStrike(P, sC30 + width))} C` : 'Sell ~30Δ call / Buy asa 1σ acima';
+    structure = sig != null ? `Vender ${fmtStk(sC30)}C (~30Δ) / Comprar ${fmtStk(sC30 + wV)}C` : 'Vender call ~30Δ, asa estreita acima';
     pop = '~65-70%'; risk = 'Definido'; mgmt = mgmtDef;
   } else if (c.nearHigh) {
     strategy = 'Iron Condor'; defined = true;
-    structure = sig != null ? `Sell ${fmtStk(sP16)} P / Buy ${fmtStk(roundStrike(P, sP16 - width))} P  +  Sell ${fmtStk(sC16)} C / Buy ${fmtStk(roundStrike(P, sC16 + width))} C` : 'Puts+calls 16Δ, asas ~1σ';
-    pop = '~60-65%'; risk = 'Definido'; mgmt = mgmtDef;
+    structure = condorEst;
+    pop = '~55%'; risk = 'Definido'; mgmt = mgmtDef;
     alt = 'Se skew de puts caro: Jade Lizard (sem risco em cima).';
   } else if (c.nearLow && !c.isEtf) {
     if (bpLoose) {
       strategy = 'Short Put (cash-secured)'; defined = false;
-      structure = sig != null ? `Sell ${fmtStk(sP30)} P (~30Δ, CSP)` : 'Sell ~30Δ put (CSP)';
+      structure = sig != null ? `Vender ${fmtStk(sP30)}P (~30Δ, CSP)` : 'Vender put ~30Δ (CSP)';
       pop = '~65-70%'; risk = 'Indefinido (buffer do crédito)'; mgmt = mgmtUndef;
       alt = 'Conservador: Put Credit Spread (risco definido).';
     } else {
       strategy = 'Put Credit Spread'; defined = true;
-      structure = sig != null ? `Sell ${fmtStk(sP30)} P (~30Δ) / Buy ${fmtStk(roundStrike(P, sP30 - width))} P` : 'Sell ~30Δ put / Buy asa 1σ abaixo';
+      structure = sig != null ? `Vender ${fmtStk(sP30)}P (~30Δ) / Comprar ${fmtStk(sP30 - wV)}P` : 'Vender put ~30Δ, asa estreita abaixo';
       pop = '~65-70%'; risk = 'Definido'; mgmt = mgmtDef;
     }
   } else {
     // mid-range (or ETF near low) — neutral default
     if (strongIv && bpLoose) {
       strategy = 'Short Strangle'; defined = false;
-      structure = sig != null ? `Sell ${fmtStk(sP16)} P (16Δ) / Sell ${fmtStk(sC16)} C (16Δ)` : 'Sell 16Δ put + 16Δ call';
+      structure = sig != null ? `Vender ${fmtStk(sP16)}P (16Δ)  +  Vender ${fmtStk(sC16)}C (16Δ)` : 'Vender put e call a 16Δ';
       pop = '~70%'; risk = 'Indefinido'; mgmt = mgmtUndef;
-      alt = 'Se BP apertar: Iron Condor (mesmos 16Δ, risco definido).';
+      alt = 'Se BP apertar: Iron Condor (risco definido).';
     } else {
       strategy = 'Iron Condor'; defined = true;
-      structure = sig != null ? `Sell ${fmtStk(sP16)} P / Buy ${fmtStk(roundStrike(P, sP16 - width))} P  +  Sell ${fmtStk(sC16)} C / Buy ${fmtStk(roundStrike(P, sC16 + width))} C` : 'Puts+calls 16Δ, asas ~1σ';
-      pop = '~60-65%'; risk = 'Definido'; mgmt = mgmtDef;
+      structure = condorEst;
+      pop = '~55%'; risk = 'Definido'; mgmt = mgmtDef;
       alt = strongIv ? 'Neutro-a-alta, se skew de puts caro: Jade Lizard ou Broken Wing Butterfly (put).' : null;
     }
   }
 
-  const bpr = defined ? (width != null ? width * 100 * 0.7 : null) : strangleBpr;
+  // Com cadeia, os contratos e o crédito são reais; sem ela, estimativa pela IV.
+  let real = c.chain && P != null && c.iv != null ? priceStrategy(strategy, c.chain, P, c.iv) : null;
+  // Com o mercado fechado o bid/ask não quer dizer nada: não rejeita, fica a estimativa.
+  const noQuotes = real && !real.ok && real.wide && c.closed;
+  if (noQuotes) real = null;
+  if (real && !real.ok) return { strategy, assumption, rec: `${strategy} · ${assumption}`, plan: null, rejected: `${strategy} a ${real.dte} DTE: ${real.why}.` };
+  const bpr = real ? real.bpr : !defined ? strangleBpr : strategy === 'Iron Condor' ? (wC != null ? wC * 65 : null) : (wV != null ? wV * 75 : null);
   let sizing = '1 contrato (trade small)';
   if (c.bp && bpr != null) {
     const pct = 100 * bpr / c.bp;
-    sizing = `1 contrato · BPR ~${Math.round(bpr)}$ (${pct < 1 ? '<1' : '~' + Math.round(pct)}% do BP)`;
+    sizing = `1 contrato · BPR ~${fmtMoney(bpr)} (${pct < 1 ? '<1' : '~' + Math.round(pct)}% do BP)`;
   }
 
   const plan = [
     { k: 'Assunção', v: assumption },
-    { k: 'Ciclo', v: '~45 DTE (30-60)' },
-    { k: 'Estrutura', v: structure },
-    { k: 'POP / Risco', v: `${pop} · ${risk}` },
+    { k: 'Ciclo', v: real ? `${ptDate(real.exp)} (${real.dte} DTE)` : '~45 DTE (30-60)' },
+    { k: 'Estrutura', v: real ? real.structure : structure },
+    ...(real ? [{ k: 'Crédito', v: `~$${(real.credit * 100).toFixed(0)} por contrato, ao preço médio${real.ratio ? ` (${Math.round(real.ratio * 100)}% da largura)` : ''}` }] : []),
+    { k: 'POP / Risco', v: `${real ? '~' + Math.round(real.pop * 100) + '%' : pop} · ${risk}` },
     { k: 'Sizing', v: sizing },
     { k: 'Gestão', v: mgmt },
   ];
   if (alt) plan.push({ k: 'Alternativa', v: alt });
+  plan.push({ k: 'Preços', v: real ? `Cadeia real, cotações de ${ptDate(pxDay(new Date()))}.`
+    : 'Estimativa: ' + (noQuotes ? 'mercado fechado, sem cotações fiáveis' : c.hadChain ? 'a cadeia obtida vence depois dos earnings' : 'sem cadeia de opções para este símbolo') + '. Confirmar strikes e crédito mínimo antes de entrar.' });
   if (c.iv == null) plan.push({ k: '⚠ IV', v: 'Sem IV bruta no CSV — strikes por confirmar (adiciona a coluna "IV Idx").' });
 
-  return { strategy, assumption, rec: `${strategy} · ${assumption}`, plan };
+  return { strategy, assumption, rec: `${strategy} · ${assumption}`, plan, real: !!real };
 }
 
 // fit = { riskBySymbol, totalRisk, premiumUnder } — the analyzed portfolio, so
 // candidates that diversify (low |Corr SPY|, not already a concentration) and
 // fill an under-target premium bucket score higher: "best fit to portfolio".
+// Uma cadeia só serve se vencer antes dos earnings (com margem, se forem estimados).
+function usableChain(chain, earn, est, asOf) {
+  if (!chain) return null;
+  const dteNow = asOf ? dteBetween(isoDay(asOf), chain.expiration) : chain.dte;
+  return earn != null && earn - (est ? RULES.earningsEstBuffer : 0) <= dteNow ? null : { ...chain, dteNow };
+}
+
 function screenWatchlist(watchlist, heldSymbols, fit) {
-  const DTE_WINDOW = 45; // earnings must fall outside the trade's expected life
   const F = fit || {};
   // /VX regime tilt (the value Pedro types) actually reorders candidates:
   //  low /VX  -> reward individual high IVR more (idiosyncratic opportunities);
@@ -993,7 +1399,7 @@ function screenWatchlist(watchlist, heldSymbols, fit) {
   return (watchlist || []).map(w0 => {
     const w = typeof w0 === 'string' ? { symbol: w0 } : (w0 || {});
     if (!w.symbol) return null;
-    const ivr = normIvr(w.ivr);
+    const ivr = toNum(w.ivr);
     const liq = w.liquidity != null ? Number(w.liquidity) : null;
     const price = w.price != null ? Number(w.price) : null;
     const earn = w.earningsDays != null && w.earningsDays !== '' ? Number(w.earningsDays) : null;
@@ -1006,11 +1412,12 @@ function screenWatchlist(watchlist, heldSymbols, fit) {
 
     const checks = [];
     let blocked = false, score = 0;
+    if (!(price > 0)) { blocked = true; checks.push({ k: 'Preço', ok: false, txt: 'sem cotação' }); }
 
     if (liq != null) { const ok = liq >= 3; checks.push({ k: 'Liquidez', ok, txt: liq + '★' }); if (!ok) blocked = true; score += ok ? liq : 0; }
     else checks.push({ k: 'Liquidez', ok: null, txt: '?' });
 
-    if (earn != null) { const ok = earn > DTE_WINDOW; checks.push({ k: 'Earnings', ok, txt: earn + 'd' }); if (!ok) blocked = true; }
+    if (earn != null) { const ok = earn > RULES.earningsWindow + (w.earningsEst ? RULES.earningsEstBuffer : 0); checks.push({ k: 'Earnings', ok, txt: earnTxt(w) }); if (!ok) blocked = true; }
     else checks.push({ k: 'Earnings', ok: null, txt: '?' });
 
     let canSell = null;
@@ -1033,16 +1440,21 @@ function screenWatchlist(watchlist, heldSymbols, fit) {
       rec = 'Não cumpre os filtros de entrada (ver marcas abaixo).';
     } else if (canSell === false) {
       strategy = 'Aguardar';
-      rec = `IVR ${Math.round(ivr)} ≤ 30 — sem venda de premium (TT-OT). Vigiar expansão de IV.`;
+      rec = `IVR ${Math.round(ivr)} ≤ 30 — sem venda de prémio. Vigiar expansão de IV.`;
     } else {
-      // Best of the 9 strategies, per the TT-OT methodology.
+      // Best-fitting strategy, per the TT-OT methodology.
       const pick = pickTastyStrategy({
-        price, ivr, iv: normIv(w.iv), isEtf, nearHigh, nearLow, bp: (F.bp != null ? Number(F.bp) : null),
+        price, ivr, iv: toNum(w.iv), isEtf, nearHigh, nearLow, bp: (F.bp != null ? Number(F.bp) : null),
+        chain: usableChain((F.chains || {})[w.symbol], earn, w.earningsEst, F.asOf),
+        hadChain: !!(F.chains || {})[w.symbol], closed: F.closed,
       });
       strategy = pick.strategy; rec = pick.rec; plan = pick.plan; assumption = pick.assumption;
+      if (pick.rejected) {
+        return { symbol: w.symbol, theme: themeOf(w.symbol), list: w.list || null, held: heldSymbols.has(w.symbol), blocked: true, score, strategy: 'Rejeitado pela cadeia', rec: pick.rejected, plan: null, assumption, checks, corr };
+      }
       // Unknown data can't block (most CSVs have gaps) but it must be visible:
       // a silent "?" would let a trade slip past the no-earnings / IVR>30 rules.
-      if (earn == null) plan.push({ k: '⚠ Earnings', v: 'Data desconhecida — confirmar antes de entrar (regra: nunca em earnings).' });
+      if (earn == null && !isEtf) plan.push({ k: '⚠ Earnings', v: 'Data desconhecida — confirmar antes de entrar (nunca entrar com earnings pelo meio).' });
       if (ivr == null) plan.push({ k: '⚠ IVR', v: 'IVR desconhecido — confirmar > 30 antes de vender premium.' });
       score += 5;
       if (nearHigh === false && nearLow === false) score += 3;
@@ -1087,7 +1499,7 @@ function stockRegime(vix) {
   if (v == null) return { label: '/VX desconhecido', cap: 0, note: 'Sem /VX — manter escalão sonda até confirmar o regime.' };
   if (v < 18) return { label: `/VX ${v} · calmo`, cap: 2, note: 'Vol baixa: escalada até convicção alta permitida se a tese confirmar.' };
   if (v < 25) return { label: `/VX ${v} · médio`, cap: 1, note: 'Vol média: teto no escalão núcleo até o regime acalmar.' };
-  return { label: `/VX ${v} · stress`, cap: 0, note: 'Vol alta: só sonda (§B.6 — regime contra desce um escalão).' };
+  return { label: `/VX ${v} · stress`, cap: 0, note: 'Vol alta: só sonda (com o regime contra, desce um escalão).' };
 }
 
 // Invalidation = the nearer of "beyond the 52-week extreme" and 15% away. It is a
@@ -1121,7 +1533,7 @@ function screenStocks(watchlist, heldSymbols, fit) {
     const w = typeof w0 === 'string' ? { symbol: w0 } : (w0 || {});
     if (!w.symbol) return null;
     const price = w.price != null ? Number(w.price) : null;
-    const ivr = normIvr(w.ivr);
+    const ivr = toNum(w.ivr);
     const liq = w.liquidity != null ? Number(w.liquidity) : null;
     const earn = w.earningsDays != null && w.earningsDays !== '' ? Number(w.earningsDays) : null;
     const beta = w.beta != null && !isNaN(w.beta) ? Number(w.beta) : null;
@@ -1138,12 +1550,12 @@ function screenStocks(watchlist, heldSymbols, fit) {
 
     if (price == null) { blocked = true; blockWhy = 'Sem preço — não é possível dimensionar.'; }
 
-    if (liq != null) { const ok = liq >= 3; checks.push({ k: 'Liquidez', ok, txt: liq + '★' }); if (!ok) { blocked = true; blockWhy = blockWhy || 'Liquidez < 3★ (regra do Pedro).'; } score += ok ? liq * 2 : 0; }
+    if (liq != null) { const ok = liq >= 3; checks.push({ k: 'Liquidez', ok, txt: liq + '★' }); if (!ok) { blocked = true; blockWhy = blockWhy || 'Liquidez abaixo de 3★.'; } score += ok ? liq * 2 : 0; }
     else checks.push({ k: 'Liquidez', ok: null, txt: '?' });
 
     // Earnings: a thesis is 18 months long, but the entry still isn't taken into
     // a print. Inside 10 days -> wait for the event, don't block the name forever.
-    if (earn != null) { const ok = earn > 10; checks.push({ k: 'Earnings', ok, txt: earn + 'd' }); if (!ok) { blocked = true; blockWhy = blockWhy || `Earnings em ${earn}d — nunca entrar em earnings; reavaliar depois.`; } }
+    if (earn != null) { const ok = earn > 10 + (w.earningsEst ? RULES.earningsEstBuffer : 0); checks.push({ k: 'Earnings', ok, txt: earnTxt(w) }); if (!ok) { blocked = true; blockWhy = blockWhy || `Earnings em ${earnTxt(w)} — nunca entrar em earnings; reavaliar depois.`; } }
     else checks.push({ k: 'Earnings', ok: null, txt: '?' });
 
     // Pedro's timing rules decide the side before any Druckenmiller scoring.
@@ -1205,7 +1617,7 @@ function screenStocks(watchlist, heldSymbols, fit) {
 }
 
 const statusIcon = { critical: '&#9679;', serious: '&#9679;', warning: '&#9679;', good: '&#10003;', info: '&#8226;' };
-const statusLabel = { critical: 'Critical', serious: 'Serious', warning: 'Watch', good: 'On track', info: 'Info' };
+const statusLabel = { critical: 'Crítico', serious: 'Sério', warning: 'Atenção', good: 'Em ordem', info: 'Info' };
 
 function render(positions, watchlist, asOf, acct, mix, vix) {
   // Account capital (from Tastytrade): Net Liq, Option BP, Stock BP.
@@ -1217,25 +1629,47 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
   document.getElementById('results').style.display = 'block';
 
   // Legs are grouped into strategies; every metric below is per-strategy.
-  const groups = buildGroups(positions, asOf).map(g => ({ ...g, ...classifyGroup(g) }));
+  const wlBeta = {}, wlPrice = {};
+  watchlist.forEach(w => { wlBeta[w.symbol] = toNum(w.beta); wlPrice[w.symbol] = toNum(w.price); });
+  const beta = { bySymbol: { ...wlBeta, ...((EMBEDDED && EMBEDDED.betas) || {}) }, spy: (EMBEDDED && EMBEDDED.spyPrice) || wlPrice.SPY || null };
+  const px = pxDay(asOf);
+  const groups = buildGroups(positions, asOf).map(g => ({ ...g, ...classifyGroup(g), greeks: groupGreeks(g, px, beta) }));
   const optionGroups = groups.filter(g => g.kind === 'option');
+  const signCls = v => v == null ? '' : v >= 0 ? 'pos' : 'neg';
+
+  // ---- Fazer hoje ----
+  const todo = groups.filter(g => g.action).sort((a, b) => a.urgency - b.urgency || a.dte - b.dte);
+  document.getElementById('todayList').innerHTML = todo.map(g => `
+    <div class="action-card">
+      <div class="body" style="flex:1"><span class="badge ${g.status}">${esc(g.action)}</span>
+      <strong>${esc(g.symbol)} · ${esc(g.structure)} ${esc(g.strikes)} · ${ptDate(g.expiration)}</strong>
+      <p>${esc(g.note)}${g.pnl != null ? ` P&amp;L <span class="${signCls(g.pnl)}">${fmtMoney(g.pnl)}</span>.` : ''}</p></div>
+    </div>`).join('') || '<div class="empty">Nada a fazer: nenhuma posição atingiu uma regra de gestão.</div>';
 
   // ---- Tiles ----
-  const critCount = groups.filter(g => g.status === 'critical').length;
-  const warnCount = groups.filter(g => g.status === 'warning' || g.status === 'serious').length;
-  const netCredit = groups.reduce((sum, g) => sum + g.netCredit, 0);
-  const dtes = optionGroups.map(g => g.dte).filter(d => d != null);
+  const total = (gs, f) => { const v = gs.map(f); return { sum: v.reduce((s, x) => s + (x ?? 0), 0), miss: v.filter(x => x == null).length, n: v.length }; };
+  const optPnl = total(optionGroups, g => g.pnl), stkPnl = total(groups.filter(g => g.kind === 'stock'), g => g.pnl);
+  const bwd = total(groups, g => g.greeks.bwd), theta = total(optionGroups, g => g.greeks.theta), vega = total(optionGroups, g => g.greeks.vega);
+  const dtes = optionGroups.map(g => g.dte).filter(d => d != null && d >= 0);
   const nearestDte = dtes.length ? Math.min(...dtes) : null; // Math.min() of [] is Infinity
-
-  document.getElementById('tiles').innerHTML = `
-    <div class="tile"><div class="value">${groups.length}</div><div class="label">Strategies (${positions.length} legs)</div></div>
-    <div class="tile"><div class="value ${netCredit>=0?'good':'crit'}">${fmtMoney(netCredit)}</div><div class="label">Net premium (open)</div></div>
-    <div class="tile"><div class="value ${critCount>0?'crit':(warnCount>0?'warn':'good')}">${critCount + warnCount}</div><div class="label">Strategies needing attention</div></div>
-    <div class="tile"><div class="value">${nearestDte ?? '—'}</div><div class="label">Nearest expiration (DTE)</div></div>
-  `;
+  const tile = (v, label, cls) => `<div class="tile"><div class="value ${cls || ''}">${v}</div><div class="label">${label}</div></div>`;
+  const star = t => t.miss ? '*' : '';
+  const val = (t, f) => t.n && t.miss === t.n ? '—' : f(t.sum) + star(t);
+  document.getElementById('tiles').innerHTML =
+    tile(todo.length, 'Tarefas para hoje', todo.some(g => g.status === 'critical' || g.status === 'serious') ? 'crit' : todo.length ? 'warn' : 'good') +
+    tile(val(optPnl, fmtMoney), 'P&amp;L aberto, opções', optPnl.sum >= 0 ? 'good' : 'crit') +
+    tile(val(stkPnl, fmtMoney), 'P&amp;L aberto, ações', stkPnl.sum >= 0 ? 'good' : 'crit') +
+    tile(val(bwd, v => v.toFixed(1)), 'Delta ponderado ao SPY') +
+    tile(val(theta, fmtMoney), 'Theta por dia') +
+    tile(val(vega, fmtMoney), 'Vega (por ponto de IV)') +
+    tile(nearestDte ?? '—', 'Próximo vencimento (DTE)');
+  const noBeta = groups.filter(g => g.greeks.bwd == null).map(g => g.symbol);
+  document.getElementById('greeksNote').textContent = 'Gregas estimadas por Black-Scholes a partir dos preços; o delta equivale a ações de SPY.' +
+    (noBeta.length ? ` * Sem dados suficientes: ${[...new Set(noBeta)].join(', ')}.` : '');
 
   // ---- Buying power allocation vs target (per strategy) ----
   const bpUsed = { stock: 0, premium: 0, moon: 0 };
+  capFutureBp(groups, netLiq > 0 ? deployedTotal : null);
   groups.forEach(g => { bpUsed[g.bucket] += g.bpUse; });
 
   const deploymentTarget = vix != null && !isNaN(vix) ? vixDeploymentTarget(vix) : null;
@@ -1245,28 +1679,28 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
   if (netLiq > 0 && deploymentTarget != null) {
     bpPanel.style.display = 'block';
     document.getElementById('bpSubtitle').textContent =
-      `/VX ${vix} → target total deployment ${Math.round(deploymentTarget*100)}% of Net Liq (${fmtMoney(netLiq)}). Total deployed = Net Liq − Option BP = ${fmtMoney(deployedTotal)} (broker BP used). Per-bucket = est. BP used ÷ Net Liq. Mix splits the target 40/50/10 (editable).`;
+      `/VX ${vix}: usar até ${Math.round(deploymentTarget*100)}% do Net Liq (${fmtMoney(netLiq)}). Em uso: ${fmtMoney(deployedTotal)} (Net Liq − Option BP, valor da corretora). Por categoria é uma estimativa; "perto do alvo" é até 5 p.p. de diferença.`;
 
     const rows2 = [
-      { key: 'deployed', label: 'Total deployed', color: 'var(--baseline)', actual: deployedTotal / netLiq, target: deploymentTarget },
-      { key: 'stock', label: 'Stock', color: seriesColors[0], actual: bpUsed.stock / netLiq, target: mix.stock * deploymentTarget },
-      { key: 'premium', label: 'Premium selling', color: seriesColors[1], actual: bpUsed.premium / netLiq, target: mix.premium * deploymentTarget },
+      { key: 'deployed', label: 'Total em uso', color: 'var(--baseline)', actual: deployedTotal / netLiq, target: deploymentTarget },
+      { key: 'stock', label: 'Ações', color: seriesColors[0], actual: bpUsed.stock / netLiq, target: mix.stock * deploymentTarget },
+      { key: 'premium', label: 'Venda de prémio', color: seriesColors[1], actual: bpUsed.premium / netLiq, target: mix.premium * deploymentTarget },
       { key: 'moon', label: 'Moon shots', color: seriesColors[2], actual: bpUsed.moon / netLiq, target: mix.moon * deploymentTarget },
     ];
     document.getElementById('bpChart').innerHTML = rows2.map(b => {
       const diff = b.actual - b.target;
       if (b.key !== 'deployed') bucketGaps.push({ ...b, diff, dollarGap: Math.abs(diff) * netLiq });
       let badge;
-      if (Math.abs(diff) < 0.05) badge = `<span class="badge good">${statusIcon.good} On target</span>`;
-      else if (diff > 0) badge = `<span class="badge warning">&#9679; ${Math.round(diff*100)}pt over</span>`;
-      else badge = `<span class="badge info">${Math.round(-diff*100)}pt under</span>`;
+      if (Math.abs(diff) < 0.05) badge = `<span class="badge good">${statusIcon.good} Perto do alvo</span>`;
+      else if (diff > 0) badge = `<span class="badge warning">&#9679; ${Math.round(diff*100)} p.p. acima</span>`;
+      else badge = `<span class="badge info">${Math.round(-diff*100)} p.p. abaixo</span>`;
       return `<div class="bullet-row">
         <div class="bullet-label">${b.label}</div>
         <div class="bullet-track">
           <div class="bullet-fill" style="width:${Math.min(100, b.actual*100).toFixed(1)}%;background:${b.color}"></div>
           <div class="bullet-target" style="left:${Math.min(100, b.target*100).toFixed(1)}%"></div>
         </div>
-        <div class="bullet-value">${Math.round(b.actual*100)}% <span style="color:var(--text-muted)">(target ${Math.round(b.target*100)}%)</span> ${badge}</div>
+        <div class="bullet-value">${Math.round(b.actual*100)}% <span style="color:var(--text-muted)">(alvo ${Math.round(b.target*100)}%)</span> ${badge}</div>
       </div>`;
     }).join('');
   } else {
@@ -1302,54 +1736,49 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
   document.getElementById('dteChart').innerHTML = dteRows.map(g => {
     return `<div class="bar-row">
       <div class="bar-label">${esc(g.symbol)} ${esc(g.structure)}</div>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,(g.dte/maxDte*100)).toFixed(1)}%;background:${statusColorVar[g.status]||'var(--good)'}"></div></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,(g.dte/maxDte*100)).toFixed(1)}%;background:${g.action && g.status === 'good' ? 'var(--series-1)' : statusColorVar[g.status]||'var(--good)'}"></div></div>
       <div class="bar-value">${g.dte}d</div>
     </div>`;
-  }).join('') || '<div class="empty">No option positions.</div>';
+  }).join('') || '<div class="empty">Sem posições de opções.</div>';
   document.getElementById('dteLegend').innerHTML = ['critical','serious','warning','good'].map(s =>
     `<div class="legend-item"><span class="swatch" style="background:${statusColorVar[s]}"></span>${statusLabel[s]}</div>`
-  ).join('');
+  ).join('') + '<div class="legend-item"><span class="swatch" style="background:var(--series-1)"></span>Fechar com lucro</div>';
 
   // ---- Positions table (one row per strategy) ----
   document.getElementById('posTableBody').innerHTML = groups.map(g => `
     <tr>
-      <td><span class="badge ${g.status}">${statusIcon[g.status]} ${statusLabel[g.status]}</span></td>
+      <td><span class="badge ${g.status}">${statusIcon[g.status]} ${esc(g.action || statusLabel[g.status])}</span></td>
       <td>${esc(g.symbol)}</td>
-      <td>${esc(g.structure)}${g.covered ? ' <span class="badge info">covered</span>' : ''}</td>
+      <td>${esc(g.structure)}${g.covered ? ' <span class="badge info">coberta</span>' : ''}</td>
       <td class="num">${esc(g.strikes)}</td>
-      <td>${g.expiration || '—'}</td>
+      <td>${g.expiration ? ptDate(g.expiration) : '—'}${g.expLong ? ' / ' + ptDate(g.expLong) : ''}</td>
       <td class="num">${g.dte ?? '—'}</td>
-      <td class="num">${g.contracts}</td>
+      <td class="num">${+Number(g.contracts).toFixed(2)}</td>
+      <td class="num ${signCls(g.pnl)}">${g.pnl == null ? '—' : fmtMoney(g.pnl)}</td>
+      <td class="num">${g.greeks.bwd == null ? '—' : g.greeks.bwd.toFixed(1)}</td>
+      <td class="num">${g.kind === 'stock' || g.greeks.theta == null ? '—' : fmtMoney(g.greeks.theta)}</td>
       <td>${esc(g.note)}</td>
     </tr>
   `).join('');
 
-  // ---- Management actions ----
-  const actionable = groups.filter(g => ['critical','serious','warning'].includes(g.status))
-    .sort((a,b) => ({critical:0,serious:1,warning:2}[a.status] - ({critical:0,serious:1,warning:2}[b.status])));
-  let actionsHtml = actionable.map(g => `
-    <div class="action-card">
-      <div class="icon">${g.status==='critical'?'&#128721;':g.status==='serious'?'&#9888;&#65039;':'&#8987;'}</div>
-      <div class="body"><strong>${esc(g.symbol)} ${esc(g.structure)}${g.kind!=='stock'?` ${esc(g.strikes)} ${g.expiration}`:''}</strong>
-      <p>${esc(g.note)}</p></div>
-    </div>
-  `).join('');
+  // ---- Alertas da carteira ----
+  let actionsHtml = '';
   if (concShare >= 0.35) {
     actionsHtml += `<div class="action-card">
       <div class="icon">&#9888;&#65039;</div>
-      <div class="body"><strong>Concentration risk — ${esc(concEl)}</strong>
-      <p>${Math.round(concShare*100)}% of capital at risk sits in a single underlying. Consider directing new capital elsewhere until this is more balanced.</p></div>
+      <div class="body"><strong>Concentração em ${esc(concEl)}</strong>
+      <p>${Math.round(concShare*100)}% do capital em risco está num só subjacente. Evita aumentar esta posição; reduz ou diversifica.</p></div>
     </div>`;
   }
   const overBuckets = bucketGaps.filter(g => g.diff >= 0.05).sort((a,b) => b.diff - a.diff);
   overBuckets.forEach(g => {
     actionsHtml += `<div class="action-card">
       <div class="icon">&#9888;&#65039;</div>
-      <div class="body"><strong>${esc(g.label)} is ${Math.round(g.diff*100)} pts over target</strong>
-      <p>Currently ${Math.round(g.actual*100)}% of buying power vs. a ${Math.round(g.target*100)}% target — consider trimming roughly ${fmtMoney(g.dollarGap)} to get back in line.</p></div>
+      <div class="body"><strong>${esc(g.label)}: ${Math.round(g.diff*100)} p.p. acima do alvo</strong>
+      <p>Está em ${Math.round(g.actual*100)}% do Net Liq para um alvo de ${Math.round(g.target*100)}%. O excesso é de cerca de ${fmtMoney(g.dollarGap)}.</p></div>
     </div>`;
   });
-  document.getElementById('actionsList').innerHTML = actionsHtml || '<div class="empty">No positions currently flagged — portfolio looks on track.</div>';
+  document.getElementById('actionsList').innerHTML = actionsHtml || '<div class="empty">Sem concentração excessiva nem categorias acima do alvo.</div>';
 
   // ---- New trade ideas ----
   const heldSymbols = new Set(groups.map(g => g.symbol));
@@ -1362,20 +1791,16 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
   let ideas = [];
   const underBuckets = bucketGaps.filter(g => g.diff <= -0.05).sort((a,b) => a.diff - b.diff);
   underBuckets.forEach(g => {
-    const suggestion = {
-      stock: `Room to add ~${fmtMoney(g.dollarGap)} of stock (buy-and-hold or shares to write covered calls against) to reach the ${Math.round(g.target*100)}% target.`,
-      premium: `Room for ~${fmtMoney(g.dollarGap)} more in short premium (cash-secured puts, covered calls, credit spreads) to reach the ${Math.round(g.target*100)}% target.`,
-      moon: `Room for ~${fmtMoney(g.dollarGap)} of speculative long-option plays to reach the ${Math.round(g.target*100)}% target — small, defined-risk size given the speculative nature.`,
-    }[g.key];
-    ideas.push({ title: `${g.label} is ${Math.round(-g.diff*100)} pts under target`, body: suggestion });
+    const what = { stock: 'ações', premium: 'venda de prémio', moon: 'moon shots (posição pequena, risco definido)' }[g.key];
+    ideas.push({ title: `${g.label}: ${Math.round(-g.diff*100)} p.p. abaixo do alvo`, body: `Há espaço para cerca de ${fmtMoney(g.dollarGap)} em ${what} até ao alvo de ${Math.round(g.target*100)}%.` });
   });
   Object.keys(stockByShort).forEach(sym => {
     if (stockByShort[sym] >= 100 && !shortCallSymbols.has(sym)) {
-      ideas.push({ title: `Sell a covered call on ${sym}`, body: `You hold ${stockByShort[sym]} shares with no short call against it. A ~30-45 DTE, 20-30 delta call would generate income against the existing position.` });
+      ideas.push({ title: `${sym}: ações sem call vendida`, body: `Tens ${stockByShort[sym]} ações. Uma covered call a 30-45 DTE e 20-30Δ geraria rendimento sobre a posição.` });
     }
   });
   if (concShare < 0.35 && ideas.length === 0 && (!watchlist || watchlist.length === 0)) {
-    ideas.push({ title: 'Portfolio looks balanced', body: 'No obvious gaps from the current data. Add tickers (or enriched objects) to the watchlist field to get screened candidates.' });
+    ideas.push({ title: 'Carteira equilibrada', body: 'Sem falhas evidentes. Carrega uma watchlist para ver candidatos.' });
   }
 
   // ---- Watchlist candidates, scored for portfolio fit and ranked ----
@@ -1388,6 +1813,9 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
     riskByTheme,
     totalRisk: totalNotional,
     bp: optionBp,
+    chains: CHAINS,
+    asOf,
+    closed: priceDate ? marketClosed() : false,
     vix,
     premiumUnder: bucketGaps.some(g => g.key === 'premium' && g.diff <= -0.05),
   };
@@ -1430,16 +1858,21 @@ function render(positions, watchlist, asOf, acct, mix, vix) {
   const noWatch = scored.length === 0;
   const cta = noWatch
     ? `<div class="disclaimer" style="border-left-color:var(--series-1);margin-bottom:14px">
-         <strong>No watchlist loaded.</strong> Click <strong>&#128228; Upload watchlist CSV</strong> above and drop your watchlist export
-         (e.g. WhatchList_Main.csv) to screen it against your positions and get the Top 8 trade candidates.
+         <strong>Sem watchlist.</strong> Carrega o CSV exportado da tastytrade para ver os candidatos.
        </div>` : '';
 
   document.getElementById('ideasList').innerHTML =
     cta +
     (top.length ? `<h3>Top ${top.length} de ${TOP_N} — melhores trades de prémio por potencial <span style="font-weight:400;color:var(--text-secondary)">(${esc(vxReg)})</span></h3>${topHtml}` : '') +
     (rest.length ? `<details style="margin-top:10px"><summary>Restantes ${rest.length} símbolos da watchlist (bloqueados / menor potencial / já em carteira)</summary>${restHtml}</details>` : '') +
-    (ideas.length ? `<h3 style="margin-top:14px">Portfolio gaps</h3>${gapHtml}` : '') ||
-    '<div class="empty">Upload a watchlist CSV to get trade candidates.</div>';
+    (ideas.length ? `<h3 style="margin-top:14px">Espaço na carteira</h3>${gapHtml}` : '') ||
+    '<div class="empty">Carrega uma watchlist CSV para ver candidatos.</div>';
+
+  // ---- Watchlist: o que já não tem dados ----
+  const dead = watchlist.map(w => ({ w, why: [w.price == null && 'sem cotação', w.iv == null && 'sem IV', w.liquidity == null && 'sem dados de liquidez'].filter(Boolean) }))
+    .filter(x => x.why.length && Object.keys(x.w).length > 6);
+  document.getElementById('cleanPanel').style.display = dead.length ? 'block' : 'none';
+  document.getElementById('cleanList').innerHTML = `<p class="subtitle">Podem estar deslistados, renomeados ou sem opções. Confirma e, se for o caso, remove-os na tastytrade.</p><ul>${dead.map(({ w, why }) => `<li><strong>${esc(w.symbol)}</strong>${w.list ? ` (${esc(w.list)})` : ''}: ${esc(why.join(', '))}</li>`).join('')}</ul>`;
 
   // ---- Stock candidates (Druckenmiller sleeve, max 3) ----
   renderStockCandidates(watchlist, heldSymbols, { ...fit, netLiq, stockBp }, new Set(top.map(c => c.symbol)));
@@ -1473,7 +1906,7 @@ function renderStockCandidates(watchlist, heldSymbols, fit, premiumTop) {
     const dirTxt = c.side === 'short' ? 'Baixista (ETF)' : 'Altista';
     const timing = c.side === 'short'
       ? `ETF a ${c.offHigh != null ? Math.round(c.offHigh * 100) : '?'}% do máximo — confirmar <strong>≥ 5 dias de ganhos</strong> antes de entrar (o dashboard não tem histórico diário).`
-      : `Pullback <strong>${c.offHigh != null ? Math.round(c.offHigh * 100) : '?'}%</strong> do máx. de 52s${c.offLow != null ? `, ${Math.round(c.offLow * 100)}% acima do mín.` : ''} — confirmar <strong>≥ 2 dias de perdas</strong> antes de entrar.`;
+      : `Recuo de <strong>${c.offHigh != null ? Math.round(c.offHigh * 100) : '?'}%</strong> do máx. de 52s${c.offLow != null ? `, ${Math.round(c.offLow * 100)}% acima do mín.` : ''} — confirmar <strong>≥ 2 dias de perdas</strong> antes de entrar.`;
     return `<div class="idea-card">
       <strong>${rank ? `#${rank} · ` : ''}${esc(c.symbol)} — ${esc(dirTxt)}</strong>
       ${rank ? `<span class="badge good">potencial ${Math.round(c.score)}</span>` : ''}
@@ -1487,7 +1920,7 @@ function renderStockCandidates(watchlist, heldSymbols, fit, premiumTop) {
         ${row('Veículo', esc(c.vehicle))}
         ${row('Timing', timing)}
         ${row('Invalidação / stop', c.stop != null ? `$${esc(c.stop.toFixed(2))} (${c.stopPct != null ? (c.side === 'short' ? '+' : '−') + Math.round(c.stopPct * 100) + '%' : '?'}) — o mais próximo entre o extremo de 52s e 15%. <em>Substituir por um facto observável assim que a tese existir.</em>` : '—')}
-        ${row('Escalões', `${ladder}<div style="margin-top:4px;color:var(--text-secondary)">Entrar na <strong>sonda</strong>; subir de escalão só com um <strong>facto novo</strong>, nunca por o preço ter subido. Nunca fazer average down.</div>`)}
+        ${row('Escalões', `${ladder}<div style="margin-top:4px;color:var(--text-secondary)">Entrar na <strong>sonda</strong>; subir de escalão só com um <strong>facto novo</strong>, nunca por o preço ter subido. Nunca reforçar em perda.</div>`)}
         ${row('BP (Reg-T ~50%)', `${money(c.bpUsed)} na sonda${fit.stockBp ? ` · Stock BP disponível ${money(fit.stockBp)}` : ''}`)}
         ${row('Gestão', 'Sem alvo de lucro fixo — deixar correr. Sair na totalidade se a tese for invalidada. Não vender CC sobre convicção alta com a tese a correr.')}
       </div>
@@ -1497,10 +1930,10 @@ function renderStockCandidates(watchlist, heldSymbols, fit, premiumTop) {
 
   // Said once for the whole sleeve instead of repeated on every card.
   const note = `<div class="disclaimer" style="border-left-color:var(--series-4);margin-bottom:12px">
-    <strong>Tese antes de tamanho.</strong> Nenhuma destas entradas é válida sem a frase do §B.3 escrita:
+    <strong>Tese antes de tamanho.</strong> Nenhuma destas entradas é válida sem a tese escrita numa frase:
     <em>"Em ~18 meses X vale mais/menos porque Y; hoje o preço assume Z; o catalisador é C; sei que estou errado se W."</em>
-    O dashboard não escreve a tese — só mostra o que a fita e a conta dizem.<br>
-    <strong>Macro:</strong> ${esc(regime.label)} — ${esc(regime.note)} O /VX é <em>proxy</em>: confirmar Fed/liquidez, taxas, dólar e crédito (§B.2) antes de entrar.
+    O dashboard não escreve a tese — só mostra o que o mercado e a conta dizem.<br>
+    <strong>Macro:</strong> ${esc(regime.label)} — ${esc(regime.note)} O /VX é <em>proxy</em>: confirmar Fed/liquidez, taxas, dólar e crédito antes de entrar.
   </div>`;
 
   const noWatch = scored.length === 0;
@@ -1510,6 +1943,68 @@ function renderStockCandidates(watchlist, heldSymbols, fit, premiumTop) {
         ? `<h3>Top ${top.length} de ${STOCK_TOP_N} — posições direcionais <span style="font-weight:400;color:var(--text-secondary)">(${esc(regime.label)} · um nome por tema)</span></h3>${top.map((c, i) => card(c, i + 1)).join('')}`
         : '<div class="empty">Nenhum candidato de ação passa os filtros hoje (pullback ≥ 10%, liquidez, earnings). Não entrar é uma decisão.</div>')
       + (rest.length ? `<details style="margin-top:10px"><summary>Restantes ${rest.length} símbolos (bloqueados / menor potencial / já em carteira)</summary>${rest.map(c => card(c, 0)).join('')}</details>` : '');
+}
+
+// ---- Diário ----
+const J_IVR = v => v == null ? 'Sem IVR' : v < 30 ? 'IVR 0-30' : v < 50 ? 'IVR 30-50' : v < 70 ? 'IVR 50-70' : 'IVR 70+';
+function journalStats(rows, by) {
+  const m = new Map();
+  rows.filter(r => r.f && r.p != null).forEach(r => {
+    const k = by === 'ivr' ? J_IVR(r.ivr) : (r[by] || '?');
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(r);
+  });
+  const calc = (name, rs) => {
+    const sum = a => a.reduce((s, x) => s + x, 0), wins = rs.filter(r => r.p > 0), days = rs.filter(r => r.d != null);
+    return { name, n: rs.length, winRate: wins.length / rs.length, total: sum(rs.map(r => r.p)), avg: sum(rs.map(r => r.p)) / rs.length,
+      worst: Math.min(...rs.map(r => r.p)), days: days.length ? sum(days.map(r => r.d)) / days.length : null };
+  };
+  const groups = [...m].map(([k, rs]) => calc(k, rs)).sort((a, b) => b.n - a.n || b.total - a.total);
+  const all = [...m.values()].flat();
+  return { groups, all: all.length ? calc('Total', all) : null };
+}
+
+function renderJournal() {
+  const J = EMBEDDED && EMBEDDED.journal;
+  if (!J) return;
+  document.getElementById('journalPanel').style.display = 'block';
+  const body = document.getElementById('journalBody');
+  if (J.erro) { body.innerHTML = `<div class="empty">${esc(J.erro)}</div>`; return; }
+  const src = document.getElementById('jSource'), yr = document.getElementById('jYear'), by = document.getElementById('jGroup');
+  const closed = k => (J[k] || []).filter(r => r.f && r.p != null);
+  src.innerHTML = ['conta', 'livro'].filter(k => (J[k] || []).length)
+    .map(k => `<option value="${k}">${k === 'conta' ? 'Transações da tastytrade' : 'Trading_book.xlsx'} (${closed(k).length} fechados)</option>`).join('');
+  const money = v => `<span class="${v >= 0 ? 'pos' : 'neg'}">${fmtMoney(v)}</span>`;
+  const lis = items => `<ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const list = (title, items) => !items.length ? '' : `<h3 style="margin-top:16px">${title}</h3>` + lis(items.slice(0, 10)) +
+    (items.length > 10 ? `<details><summary>Ver mais ${items.length - 10}</summary>${lis(items.slice(10))}</details>` : '');
+
+  function fillYears() {
+    const ys = [...new Set(closed(src.value).map(r => r.f.slice(0, 4)))].sort().reverse(), cur = yr.value;
+    yr.innerHTML = ys.map(y => `<option>${y}</option>`).join('') + '<option value="">Todos</option>';
+    if (ys.includes(cur) || cur === '') yr.value = ys.length && cur === '' && !yr.dataset.set ? ys[0] : cur;
+    yr.dataset.set = '1';
+  }
+  function draw() {
+    const rows = closed(src.value).filter(r => !yr.value || r.f.startsWith(yr.value));
+    const st = journalStats(rows, by.value);
+    const tr = (g, b) => `<tr${b ? ' style="font-weight:600"' : ''}><td>${esc(g.name)}</td><td class="num">${g.n}</td><td class="num">${Math.round(g.winRate * 100)}%</td><td class="num">${money(g.avg)}</td><td class="num">${money(g.worst)}</td><td class="num">${g.days == null ? '—' : g.days.toFixed(0)}</td><td class="num">${money(g.total)}</td></tr>`;
+    const recent = rows.slice().sort((a, b) => b.f.localeCompare(a.f)).slice(0, 10);
+    const open = (J[src.value] || []).filter(r => !r.f && (r.entrada || r.saida));
+    const tag = r => (r.n ? `#${r.n} ` : '') + r.s;
+    const notes = r => [r.entrada && 'Entrada: ' + r.entrada, r.saida && 'Saída: ' + r.saida].filter(Boolean).join(' · ');
+    body.innerHTML = (st.all ? `<div style="overflow:auto;max-height:420px"><table><thead><tr><th>${esc(by.selectedOptions[0].text)}</th><th class="num">Trades</th><th class="num">Acerto</th><th class="num">P&amp;L médio</th><th class="num">Pior</th><th class="num">Dias</th><th class="num">P&amp;L total</th></tr></thead><tbody>${tr(st.all, true)}${st.groups.map(g => tr(g)).join('')}</tbody></table></div>
+      <h3 style="margin-top:16px">Últimos fechos</h3><div style="overflow-x:auto"><table><thead><tr><th>Trade</th><th>Estratégia</th><th>Abertura</th><th>Fecho</th><th class="num">IVR</th><th class="num">P&amp;L</th><th>Motivos</th></tr></thead><tbody>${recent.map(r => `<tr><td>${esc(tag(r))}</td><td>${esc(r.e)}</td><td>${ptDate(r.a)}</td><td>${ptDate(r.f)}</td><td class="num">${r.ivr == null ? '—' : Math.round(r.ivr)}</td><td class="num">${money(r.p)}</td><td>${esc(notes(r))}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">Ainda sem trades fechados nesta seleção.</div>')
+      + (open.length ? list('Notas dos trades abertos', open.map(r => `${tag(r)}: ${notes(r)}`)) : '')
+      + list('Diferenças entre a conta e o livro', J.diferencas || [])
+      + list('Avisos', [...(J.avisos || []), ...(J.avisosAntigos ? [`${J.avisosAntigos} movimentos de anos anteriores por confirmar (fechos sem abertura conhecida, splits e afins).`] : [])])
+      + `<p class="subtitle" style="margin:14px 0 0">${J.execucoes} execuç${J.execucoes === 1 ? 'ão guardada' : 'ões guardadas'}. Para registar um motivo: <code>python3 diario.py nota 219 --entrada "texto"</code></p>`;
+  }
+  src.addEventListener('change', () => { fillYears(); draw(); });
+  yr.addEventListener('change', draw); by.addEventListener('change', draw);
+  if (!closed('conta').length && closed('livro').length) src.value = 'livro';
+  fillYears(); draw();
 }
 </script>
 </body>
