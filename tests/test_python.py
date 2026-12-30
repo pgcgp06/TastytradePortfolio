@@ -238,10 +238,14 @@ def make_book(path):
     D = __import__("datetime").datetime
 
     def add(n, o, c, tk, st, legs, ivr="-"):
-        ws.append([n, o, c, "Stock", tk, st, "Open", None, None, ivr])
-        for tp_, k, q, r, s in legs:
+        r0 = ws.max_row + 1
+        rng = [f"{x}{r0 + 1}:{x}{r0 + len(legs)}" for x in "TUVW"]
+        ws.append([n, o, c, "Stock", tk, st, "Open", None, None, ivr] + [None] * 9
+                  + [f"=SUM({rng[0]})"] + [f"=-SUM({x})" for x in rng[1:]] + [f'=IF(C{r0}<>0,SUM(T{r0}:W{r0}),"-")'])
+        for i, (tp_, k, q, r, s) in enumerate(legs, r0 + 1):
             ws.append([n, o, c, 1 if tp_ == "Stock" else None, 1 if tp_ == "Stock" else None, None, None, None, None, None,
-                       None, None, None, None, tp_, k, q, r, s, None, 1, .13, .12 if c else 0])
+                       None, None, None, None, tp_, k, q, r, s,
+                       f'=IF(O{i}="Stock",(S{i}-R{i})*Q{i}/D{i}*E{i},((ABS(Q{i})*R{i})+(ABS(Q{i})*S{i}))*100)', 1, .13, .12 if c else 0])
     ws.append(["Trade nº"])
     ws.append([2026])
     add(9, D(2026, 2, 12), None, "OLD", "Stock", [("Stock", 3.2, 100, 3.2, None)])
@@ -249,6 +253,32 @@ def make_book(path):
     add(1, D(2027, 1, 4), D(2027, 1, 10), "ABC", "Strangle", [("Put", 90, -1, 1.67, -.87), ("Call", 110, -1, 1.06, -.49)], .45)
     add(2, D(2027, 1, 5), None, "XYZ", "Put", [("Put", 50, -1, 1, None)])
     wb.save(path)
+
+
+class FormulasDoLivro(unittest.TestCase):
+    def calc(self, text, **cells):
+        rows = [[None] * 26 for _ in range(9)]
+        for ref, v in cells.items():
+            rows[int(ref[1:]) - 1][ord(ref[0]) - 65] = v
+        rows[8] = [None] * 26
+        return diario.Formulas(rows, {(8, 0): text}).value(8, 0)
+
+    def test_formula_das_pernas(self):
+        t = ('IF(O2="Stock",IF(Q2>0,((((ABS(Q2)*R2)-(ABS(Q2)*S2))*(-1))/D2)*E2,((((ABS(Q2)*R2)-(ABS(Q2)*S2)))/D2)*E2),'
+             'IF(LEFT(O2,1)="F",((ABS(Q2)*R2)+(ABS(Q2)*S2))*D2,((ABS(Q2)*R2)+(ABS(Q2)*S2))*100))')
+        # D2 vazio nas opções: a divisão por zero está no ramo que não se usa
+        self.assertAlmostEqual(self.calc(t, O2="Put", Q2=-2.0, R2=1.5, S2=-.5), 200)
+        self.assertAlmostEqual(self.calc(t, O2="Stock", Q2=10.0, R2=5.0, S2=7.0, D2=1.0, E2=1.0), 20)
+        self.assertAlmostEqual(self.calc(t, O2="Stock", Q2=-10.0, R2=5.0, S2=7.0, D2=1.0, E2=1.0), -20)
+        self.assertIsNone(self.calc(t, O2="Stock", Q2=10.0, R2=5.0, S2=7.0))
+
+    def test_outras(self):
+        self.assertEqual(self.calc('IF(C2<>0,SUM(T2:W2),"-")', C2=46000.0, T2=100.0, U2=-2.0, W2=-1.0), 97)
+        self.assertEqual(self.calc('IF(C2<>0,SUM(T2:W2),"-")', T2=100.0), "-")
+        self.assertEqual(self.calc("-SUM(U2)", U2=3.0), -3)
+        self.assertEqual(self.calc("(R2+S2)*1000", R2=.5, S2=-.25), 250)
+        self.assertEqual(self.calc("L2-(C2-B2)", L2=45.0, C2=20.0, B2=10.0), 35)
+        self.assertIsNone(self.calc("VLOOKUP(A2,B2:C3,2)"))
 
 
 @unittest.skipUnless(openpyxl, "sem openpyxl")
@@ -275,6 +305,52 @@ class Livro(unittest.TestCase):
         self.assertEqual((trades[0]["livro"], trades[0]["ivr"]), (1, 45))
         self.assertTrue(any("#1 ABC: fechado no livro" in x for x in d), d)
         self.assertTrue(any("#2 XYZ" in x for x in d))
+
+    def casar(self, trades, *livro):
+        base = {"n": 7, "ano": 2027, "aberto": "2027-01-04", "fechado": None, "pnl": None, "ivr": None, "estrategia": "Put"}
+        bs = [{**base, "chave": str(i), **b} for i, b in enumerate(livro)]
+        return diario.match_book(trades, bs, T)
+
+    def test_quase_iguais_numa_so_linha(self):
+        put = lambda k, q=-1.0: [{"tipo": "Put", "strike": float(k), "qtd": q}]  # noqa: E731
+        novo = lambda: diario.build_trades([tx(1, "Sell to Open", P90, 1, 1, 100, "2027-01-04T15:00:00Z", 1)])[0]  # noqa: E731
+        t = novo()
+        self.assertEqual(self.casar(t, {"simbolo": "ABC", "pernas": put(9)}),
+                         ["#7 ABC de 2027-01-04: -1 Put 90 na conta, -1 Put 9 no livro"])
+        self.assertNotIn("livro", t[0])
+        self.assertEqual(self.casar(novo(), {"simbolo": "ACB", "pernas": put(90)}), ["#7 de 2027-01-04: ABC na conta, ACB no livro"])
+        t = novo()
+        self.assertEqual(self.casar(t, {"simbolo": "ABC", "aberto": "2027-01-05", "pernas": put(90)}),
+                         ["#7 ABC: aberto a 2027-01-04 na conta, a 2027-01-05 no livro"])
+        self.assertEqual(t[0]["livro"], 7)
+
+    def test_duas_ordens_uma_linha_do_livro(self):
+        t, _ = diario.build_trades([tx(1, "Sell to Open", P90, 1, 1, 100, "2027-01-04T15:00:00Z", 1),
+                                    tx(2, "Buy to Open", P85, 1, .5, -50, "2027-01-04T15:01:00Z", 2)])
+        self.assertEqual(self.casar(t, {"simbolo": "ABC", "pernas": [{"tipo": "Put", "strike": 90.0, "qtd": -1.0},
+                                                                     {"tipo": "Put", "strike": 85.0, "qtd": 1.0}]}), [])
+        self.assertEqual([x["livro"] for x in t], [7, 7])
+
+    def test_futuros_do_mesmo_dia_casam_pelo_pnl(self):
+        kw = dict(inst="Future", und="/MES", comm="0", fee="0")
+        t, _ = diario.build_trades([
+            tx(1, "Buy", "/MESH7", 1, 7000, 0, "2027-01-04T15:00:00Z", 1, **kw), tx(2, "Sell", "/MESH7", 1, 7010, 0, "2027-01-04T15:10:00Z", 2, **kw),
+            tx(3, "Buy", "/MESH7", 1, 7020, 0, "2027-01-04T16:00:00Z", 3, **kw), tx(4, "Sell", "/MESH7", 1, 7022, 0, "2027-01-04T16:10:00Z", 4, **kw)])
+        p = [{"tipo": "Stock", "strike": None, "qtd": -50.0}]
+        f = dict(simbolo="/MESH7", fechado="2027-01-04", pernas=p)
+        self.assertEqual(self.casar(t, {**f, "n": 1, "pnl": 10.0}, {**f, "n": 2, "pnl": 50.0}), [])
+        self.assertEqual([x["livro"] for x in t], [2, 1])
+
+    def test_diferenca_de_pnl_mostra_os_precos(self):
+        t, _ = diario.build_trades([tx(1, "Sell to Open", P90, 1, 1, 100, "2027-01-04T15:00:00Z", 1, comm="0", fee="0"),
+                                    tx(2, "Buy to Close", P90, 1, .35, -35, "2027-01-05T15:00:00Z", 2, comm="0", fee="0")])
+        d = self.casar(t, {"simbolo": "ABC", "fechado": "2027-01-05", "pnl": 20.0, "pernas": [{"tipo": "Put", "strike": 90.0, "qtd": -1.0}]})
+        self.assertEqual(d, ["#7 ABC: P&L 65.00 na conta, 20.00 no livro. Na conta: "
+                             "2027-01-04 Venda 1 Put 90 a 1; 2027-01-05 Fecho 1 Put 90 a 0.35"])
+
+    def test_futuro_leva_o_contrato(self):
+        t, _ = diario.build_trades([tx(1, "Sell", "/MESH7", 1, 7000, 0, "2027-01-04T15:00:00Z", 1, inst="Future", und="/MES")])
+        self.assertEqual(t[0]["simbolo"], "/MESH7")
 
     def test_iguais_no_mesmo_dia_nao_sao_adivinhados(self):
         txs = [tx(i, "Sell to Open", P90, 1, 1, 100, "2027-01-04T15:00:00Z", i) for i in (1, 2)]

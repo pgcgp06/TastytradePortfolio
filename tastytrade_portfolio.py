@@ -387,7 +387,8 @@ def build_positions(token, acct):
     positions, skipped, underlyings = [], [], set()
 
     for it in items:
-        underlyings.add(it.get("underlying-symbol") or it["symbol"])
+        underlyings.add(it["symbol"] if it.get("instrument-type") == "Future"
+                        else it.get("underlying-symbol") or it["symbol"])
     marks = fetch_marks(token, underlyings)
     opt_marks = fetch_option_marks(token, items)
 
@@ -399,7 +400,8 @@ def build_positions(token, acct):
         avg_open = num(it.get("average-open-price"))
         close = num(it.get("close-price"))
         opt_mark = opt_marks.get("".join(it["symbol"].split()), close)  # live mark, else previous close
-        und_sym = it.get("underlying-symbol") or it["symbol"]
+        # An outright future's underlying-symbol is only the root ('/MES').
+        und_sym = it["symbol"] if itype == "Future" else it.get("underlying-symbol") or it["symbol"]
         und_price = marks.get(und_sym) or (close if itype == "Equity" else None) or 0
 
         if itype == "Equity":
@@ -749,6 +751,7 @@ FUTURE_PROXY = {
     "/YM": "DIA", "/MYM": "DIA", "/CL": "USO", "/MCL": "USO", "/QM": "USO",
     "/NG": "UNG", "/MNG": "UNG", "/GC": "GLD", "/MGC": "GLD", "/SI": "SLV", "/SIL": "SLV",
     "/ZB": "TLT", "/UB": "TLT", "/ZN": "IEF",
+    "/6E": "FXE", "/6J": "FXY", "/6B": "FXB", "/6A": "FXA", "/6C": "FXC", "/6S": "FXF",
 }
 
 

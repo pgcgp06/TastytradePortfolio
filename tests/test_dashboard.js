@@ -274,5 +274,6 @@ test('símbolo sem cotação não é candidato', () => { assert.equal(screen({ .
 test('BP dos futuros não passa do que a corretora diz estar em uso', () => {
   const g = [{ isFuture: false, bpUse: 9000 }, { isFuture: true, bpUse: 6000 }, { isFuture: true, bpUse: 2000 }];
   ctx.capFutureBp(g, 10000); assert.deepEqual(g.map(x => x.bpUse), [9000, 750, 250]);
+  assert.equal(g[1].exposure, 750);
   ctx.capFutureBp(g, 8000); assert.equal(g[1].bpUse, 0);
 });

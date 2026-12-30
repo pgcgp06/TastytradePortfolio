@@ -1107,6 +1107,7 @@ function capFutureBp(groups, deployed) {
   const sum = gs => gs.reduce((s, g) => s + g.bpUse, 0);
   const fut = groups.filter(g => g.isFuture), est = sum(fut), room = Math.max(0, deployed - sum(groups.filter(g => !g.isFuture)));
   if (est > room) fut.forEach(g => { g.bpUse *= room / est; });
+  fut.forEach(g => { g.exposure = g.bpUse; }); // senão um só contrato de /6E parecia metade da carteira
 }
 
 function groupPnl(g) {
@@ -1418,7 +1419,7 @@ function screenWatchlist(watchlist, heldSymbols, fit) {
     else checks.push({ k: 'Liquidez', ok: null, txt: '?' });
 
     if (earn != null) { const ok = earn > RULES.earningsWindow + (w.earningsEst ? RULES.earningsEstBuffer : 0); checks.push({ k: 'Earnings', ok, txt: earnTxt(w) }); if (!ok) blocked = true; }
-    else checks.push({ k: 'Earnings', ok: null, txt: '?' });
+    else if (!isEtf) checks.push({ k: 'Earnings', ok: null, txt: '?' });
 
     let canSell = null;
     if (ivr != null) { canSell = ivr > 30; checks.push({ k: 'IVR', ok: canSell, txt: Math.round(ivr) }); score += canSell ? (ivr / 5) * (1 + 0.25 * vxTilt) : 0; }

@@ -251,6 +251,17 @@ def infer_strategy(legs):
     return "Outro"
 
 
+def _curto(sym):
+    o = parse_option(sym)
+    return f"{o[1]} {o[2]:g}" if o else sym
+
+
+def _preco(price, value, qty, tx):
+    """Preço como no livro: valor/100 nas opções (também nas de futuros)."""
+    p = abs(value) / qty / 100 if "Option" in (tx.get("instrument-type") or "") else price
+    return "?" if p is None else f"{p:.6g}"
+
+
 def build_trades(txs):
     """Liga aberturas a fechos (FIFO por símbolo) e calcula o P&L realizado.
 
@@ -282,6 +293,7 @@ def build_trades(txs):
             if lot["mult"]:  # futuro: o dinheiro passa por mark-to-market, conta a diferença de preço
                 pnl += ((price or 0) - lot["price"]) * lot["mult"] * take * direction
             t["pnl"] += pnl
+            t["_mov"].append(f"{local_day(when)} {reason} {take:g} {_curto(sym)} a {_preco(price, value, qty, tx)}")
             t["_saida"].append(reason)
             t["_fecho"] = max(t["_fecho"] or when, when)
             lot["qtd"] -= take * direction
@@ -291,7 +303,8 @@ def build_trades(txs):
 
     def open_(sym, qty, value, fees, price, when, tx, sem_pnl=False):
         inst = tx.get("instrument-type") or ""
-        und = tx.get("underlying-symbol") or sym
+        # Nos futuros o underlying-symbol é só a raiz ('/MES'); o contrato está no símbolo.
+        und = sym if inst == "Future" else tx.get("underlying-symbol") or sym
         order = tx.get("order-id")
         key = f"T{order}" if order else f"X{tx['id']}"
         key += f":{und}"
@@ -307,7 +320,7 @@ def build_trades(txs):
                 return
         t = trades.setdefault(key, {
             "chave": key, "simbolo": und, "aberto": when, "pernas": [], "pnl": 0.0,
-            "credito": 0.0, "_saida": [], "_fecho": None, "_ordem": order, "_sem_pnl": False})
+            "credito": 0.0, "_saida": [], "_fecho": None, "_ordem": order, "_sem_pnl": False, "_ajuste": sem_pnl, "_mov": []})
         t["_sem_pnl"] = t["_sem_pnl"] or sem_pnl
         t["aberto"] = min(t["aberto"], when)
         tipo = opt[1] if opt else ("Futuro" if inst == "Future" else "Stock")
@@ -317,6 +330,7 @@ def build_trades(txs):
         t["pernas"].append({"simbolo": sym, "tipo": tipo, "strike": opt[2] if opt else None,
                             "vencimento": opt[0] if opt else None, "qtd": qty, "preco": unit})
         t["credito"] += value
+        t["_mov"].append(f"{local_day(when)} {'Compra' if qty > 0 else 'Venda'} {q:g} {_curto(sym)} a {_preco(price, value, q, tx)}")
         lots[sym].append({"trade": key, "qtd": qty, "unit_cash": (value + fees) / q,
                           "price": price or 0, "mult": mult,
                           "sem_pnl": sem_pnl or (mult is not None and price is None)})
@@ -414,7 +428,9 @@ def build_trades(txs):
             "aberto": local_day(t["aberto"]), "fechado": None if aberto or not t["_fecho"] else local_day(t["_fecho"]),
             "parcial": aberto and bool(t["_saida"]), "pnl": None if t["_sem_pnl"] else round(t["pnl"], 2),
             "credito": round(t["credito"], 2), "pernas": t["pernas"],
-            "roll": t["_ordem"] in closing_orders,
+            "mov": t["_mov"], "roll": t["_ordem"] in closing_orders,
+            # Aberto ou fechado por um split, fusão ou mudança de símbolo.
+            "ajuste": t["_ajuste"] or any(k in r.lower() for r in t["_saida"] for k in CORPORATE),
             "saida": None if aberto or not t["_saida"] else Counter(t["_saida"]).most_common(1)[0][0],
         })
     out.sort(key=lambda t: (t["aberto"], t["chave"]))
@@ -443,11 +459,158 @@ _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
+_TOK = re.compile(r'\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|"((?:[^"]|"")*)"|(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?'
+                  r'|([A-Z]+)(?=\()|(<>|<=|>=|[-+*/^=<>(),]))')
+
+
+class Formulas:
+    """Calcula as fórmulas simples do livro (IF, SUM, ABS, LEFT e contas).
+
+    Quando o livro é gravado por um programa e não pelo Excel, as fórmulas ficam sem
+    valor guardado. Calculá-las dá o mesmo que abrir o ficheiro no Excel. O que não
+    souber calcular fica None: nunca um número inventado.
+    """
+
+    def __init__(self, rows, formulas):
+        self.rows, self.formulas = rows, formulas
+
+    def cell(self, ref):
+        m = re.match(r"([A-Z]+)(\d+)", ref.replace("$", ""))
+        col = 0
+        for ch in m.group(1):
+            col = col * 26 + ord(ch) - 64
+        return self.value(int(m.group(2)) - 1, col - 1)
+
+    def value(self, r, c):
+        if (r, c) in self.formulas:
+            text = self.formulas.pop((r, c))  # sai já: uma referência circular dá None
+            try:
+                self._set(r, c, self._eval(text))
+            except (ValueError, TypeError, ZeroDivisionError, IndexError, OverflowError, RecursionError):
+                pass
+        row = self.rows[r] if r < len(self.rows) else []
+        return row[c] if c < len(row) else None
+
+    def _set(self, r, c, v):
+        row = self.rows[r]
+        row += [None] * (c + 1 - len(row))
+        row[c] = v
+
+    def _eval(self, text):
+        toks, pos = [], 0
+        while pos < len(text.rstrip()):
+            m = _TOK.match(text, pos)
+            if not m:
+                raise ValueError(text)
+            n, s, a, b, f, op = m.groups()
+            toks.append(("n", float(n)) if n is not None else ("s", s.replace('""', '"')) if s is not None
+                        else ("r", (a, b)) if b else ("c", a) if a else ("f", f) if f else ("o", op))
+            pos = m.end()
+        at = [0]
+
+        def peek():
+            return toks[at[0]] if at[0] < len(toks) else (None, None)
+
+        def take(op=None):
+            t = toks[at[0]]
+            if op and t != ("o", op):
+                raise ValueError(text)
+            at[0] += 1
+            return t
+
+        def number(v):
+            if v is None:
+                return 0.0
+            if isinstance(v, str):
+                raise ValueError(v)
+            return float(v)
+
+        # Um erro (dividir por célula vazia) é um valor, como no Excel: só conta se o
+        # resultado depender dele. As fórmulas do livro têm-no no ramo que o IF não usa.
+        def safe(fn, *args):
+            for a in args:
+                if isinstance(a, Exception):
+                    return a
+            try:
+                return fn(*args)
+            except (ZeroDivisionError, ValueError) as e:
+                return e
+
+        def binary(sub, ops):
+            def run():
+                v = sub()
+                while peek()[0] == "o" and peek()[1] in ops:
+                    v = safe(ops[take()[1]], v, sub())
+                return v
+            return run
+
+        def atom():
+            kind, v = take()
+            if kind in "ns":
+                return v
+            if kind == "c":
+                return self.cell(v)
+            if kind == "o" and v in "+-":
+                return safe(lambda x: -number(x) if v == "-" else number(x), atom())
+            if kind == "o" and v == "(":
+                x = compare()
+                take(")")
+                return x
+            if kind == "f":
+                take("(")
+                args = []
+                while peek() != ("o", ")"):
+                    if peek()[0] == "r":
+                        a, b = take()[1]
+                        (c1, r1), (c2, r2) = (re.match(r"([A-Z]+)(\d+)", x.replace("$", "")).groups() for x in (a, b))
+                        idx = [0, 0]
+                        for i, letters in enumerate((c1, c2)):
+                            for ch in letters:
+                                idx[i] = idx[i] * 26 + ord(ch) - 64
+                        args.append([self.value(r, c) for r in range(int(r1) - 1, int(r2)) for c in range(idx[0] - 1, idx[1])])
+                    else:
+                        args.append(compare())
+                    if peek() == ("o", ","):
+                        take()
+                take(")")
+                if v == "SUM":
+                    flat = [x for a in args for x in (a if isinstance(a, list) else [a])]
+                    for x in flat:
+                        if isinstance(x, Exception):
+                            return x
+                    return sum(float(x) for x in flat if isinstance(x, (int, float)))
+                if v == "ABS":
+                    return safe(lambda x: abs(number(x)), args[0])
+                if v == "LEFT":
+                    return str(args[0] if args[0] is not None else "")[:int(args[1]) if len(args) > 1 else 1]
+                if v == "IF":
+                    if isinstance(args[0], Exception):
+                        return args[0]
+                    return args[1] if args[0] else args[2] if len(args) > 2 else False
+            raise ValueError(text)
+
+        def same(a, b):
+            if a is None or b is None:
+                a, b = (x if x is not None else ("" if isinstance(y, str) else 0.0) for x, y in ((a, b), (b, a)))
+            return a.lower() == b.lower() if isinstance(a, str) and isinstance(b, str) else a == b
+
+        mul = binary(atom, {"*": lambda a, b: number(a) * number(b), "/": lambda a, b: number(a) / number(b)})
+        add = binary(mul, {"+": lambda a, b: number(a) + number(b), "-": lambda a, b: number(a) - number(b)})
+        compare = binary(add, {"=": same, "<>": lambda a, b: not same(a, b),
+                               ">": lambda a, b: number(a) > number(b), "<": lambda a, b: number(a) < number(b),
+                               ">=": lambda a, b: number(a) >= number(b), "<=": lambda a, b: number(a) <= number(b)})
+        out = compare()
+        if at[0] != len(toks) or isinstance(out, Exception):
+            raise ValueError(text)
+        return out
+
+
 def xlsx_sheets(path, wanted):
-    """{nome: linhas} com os valores guardados nas folhas pedidas; cada linha é uma lista.
+    """{nome: linhas} com os valores das folhas pedidas; cada linha é uma lista e a
+    posição na lista é o número da linha no Excel menos um.
 
     Um .xlsx é um zip de XML: chega a biblioteca padrão. Datas vêm como número de
-    série do Excel; fórmulas, com o último valor calculado (None se não houver).
+    série do Excel; fórmulas, com o valor guardado ou, se faltar, calculado aqui.
     """
     with zipfile.ZipFile(path) as z:
         texts = []
@@ -460,7 +623,7 @@ def xlsx_sheets(path, wanted):
             if not wanted(s.get("name")):
                 continue
             t = targets[s.get(_REL)]
-            rows = out[s.get("name")] = []
+            rows, formulas = out.setdefault(s.get("name"), []), {}
             for _, el in ET.iterparse(z.open(t.lstrip("/") if t.startswith("/") else "xl/" + t)):
                 if el.tag != _NS + "row":
                     continue
@@ -471,7 +634,9 @@ def xlsx_sheets(path, wanted):
                         col = col * 26 + ord(ch) - 64
                     col = col - 1 if col else i
                     row += [None] * (col + 1 - len(row))
-                    v, kind = c.find(_NS + "v"), c.get("t", "n")
+                    v, kind, f = c.find(_NS + "v"), c.get("t", "n"), c.find(_NS + "f")
+                    if f is not None and f.text and (v is None or v.text is None):
+                        formulas[(int(el.get("r") or len(rows) + 1) - 1, col)] = f.text.lstrip("=")
                     if kind == "inlineStr":
                         row[col] = "".join(x.text or "" for x in c.iter(_NS + "t"))
                     elif v is None or v.text is None or kind == "e":
@@ -482,8 +647,12 @@ def xlsx_sheets(path, wanted):
                         row[col] = v.text
                     elif kind == "n":
                         row[col] = float(v.text)
+                rows += [[] for _ in range(int(el.get("r") or len(rows) + 1) - 1 - len(rows))]
                 rows.append(row)
                 el.clear()
+            calc = Formulas(rows, formulas)
+            for r, c in list(formulas):
+                calc.value(r, c)
         return out
 
 
@@ -497,16 +666,6 @@ def _day(v):
         return (date(1899, 12, 30) + timedelta(days=int(v))).isoformat()
     m = re.match(r"\d{4}-\d\d-\d\d", v) if isinstance(v, str) else None
     return m.group() if m else None
-
-
-def _leg_total(leg):
-    """A mesma conta da coluna T do livro."""
-    q, r, s = abs(leg["qtd"]), leg["preco"], leg["fecho"]
-    if leg["tipo"] == "Stock":
-        return (q * s - q * r) * (1 if leg["qtd"] > 0 else -1) / (leg["d"] or 1) * (leg["e"] or 1)
-    if leg["tipo"].startswith("F"):
-        return (q * r + q * s) * leg["d"]
-    return (q * r + q * s) * 100
 
 
 def read_book(path):
@@ -536,9 +695,7 @@ def read_book(path):
             elif cur and a == cur["n"]:
                 cur["pernas"].append({
                     "tipo": str(row[14] or "").strip(), "strike": num(row[15]),
-                    "qtd": _n(row[16]), "preco": _n(row[17]), "fecho": _n(row[18]),
-                    "d": _n(row[3]), "e": _n(row[4]),
-                    "custos": _n(row[20]) + _n(row[21]) + _n(row[22])})
+                    "qtd": _n(row[16]), "preco": _n(row[17])})
     # Uma posição que transita aparece em várias folhas: vale a mais recente.
     latest = {}
     for t in out:
@@ -550,12 +707,8 @@ def read_book(path):
         x = t.pop("_x")
         if not t["fechado"]:
             t["pnl"] = None
-        elif isinstance(x, (int, float)):      # valor calculado pelo Excel
-            t["pnl"] = round(float(x), 2)
-        elif t["pernas"]:                      # gravado sem Excel: refaz a conta
-            t["pnl"] = round(sum(_leg_total(l) - l["custos"] for l in t["pernas"]), 2)
-        else:
-            t["pnl"] = None
+        else:  # coluna X (Net_Liq)
+            t["pnl"] = round(float(x), 2) if isinstance(x, (int, float)) else None
         trades.append(t)
     trades.sort(key=lambda t: (t["aberto"] or "", t["n"]))
     # A chave não leva o número: ao renumerar o livro, as notas ficam no trade certo.
@@ -579,60 +732,129 @@ def _signature(t):
                      for k, v in agg.items() if abs(v) > EPS)
 
 
-def match_book(trades, book, today=None):
-    """Casa trades da conta com o livro: símbolo, data e pernas têm de bater certo.
+def legs_text(t):
+    """'-1 Put 90 / +1 Put 85', para comparar a olho."""
+    agg = defaultdict(float)
+    for l in t["pernas"]:
+        tipo = l["tipo"] if l["tipo"] in ("Put", "Call") else "ações" if not t["simbolo"].startswith("/") else "futuro"
+        agg[(tipo, l["strike"] if tipo in ("Put", "Call") else None)] += l["qtd"]
+    return " / ".join(f"{q:+g} {tp}" + (f" {k:g}" if k is not None else "")
+                      for (tp, k), q in sorted(agg.items(), key=str) if abs(q) > EPS) or "sem pernas"
 
-    Só casa quando há exatamente uma hipótese de cada lado. Devolve as diferenças
-    do ano corrente e do que está aberto; o resto do histórico não gera ruído.
+
+def match_book(trades, book, today=None):
+    """Casa trades da conta com o livro e devolve as diferenças do ano corrente e do que
+    está aberto; o resto do histórico não gera ruído.
+
+    Só casa quando a hipótese é única dos dois lados: mesmo símbolo, data e pernas; as
+    mesmas pernas com a data ao lado; ou várias ordens do dia que somam uma linha do
+    livro. Quando é quase igual, diz numa só linha o que não bate, sem casar.
     """
     year = str((today or date.today()).year)
-    by_key = defaultdict(list)
-    for b in book:
-        by_key[(b["simbolo"], b["aberto"], _signature(b))].append(b)
-    acc = defaultdict(list)
-    for t in trades:
-        acc[(t["simbolo"].upper(), t["aberto"], _signature(t))].append(t)
-    used, diffs = set(), []
+    diffs, acc, bk = [], [t for t in trades], [b for b in book]
 
     def recent(t):
         return not t["fechado"] or t["fechado"] >= year or (t["aberto"] or "") >= year
 
-    for k, ts in acc.items():
-        bs = by_key.get(k, [])
-        if len(ts) == len(bs) == 1:
-            t, b = ts[0], bs[0]
-            t["livro"], t["livro_ano"] = b["n"], b["ano"]
-            t["chave_livro"], b["trade"] = b["chave"], t["chave"]
-            used.add(b["chave"])
+    def link(ts, b):
+        for t in ts:
+            t["livro"], t["livro_ano"], t["chave_livro"] = b["n"], b["ano"], b["chave"]
             if t.get("ivr") is None:
                 t["ivr"] = b["ivr"]
-            tag = f"#{b['n']} {b['simbolo']}"
-            if not recent(b) and not recent(t):
-                continue
-            if t["fechado"] and not b["fechado"]:
-                diffs.append(f"{tag}: fechado na conta a {t['fechado']}, aberto no livro")
-            elif b["fechado"] and not t["fechado"]:
-                diffs.append(f"{tag}: fechado no livro a {b['fechado']}, aberto na conta")
-            elif t["fechado"]:
-                if None not in (b["pnl"], t["pnl"]) and abs(t["pnl"] - b["pnl"]) > 1:
-                    diffs.append(f"{tag}: P&L {t['pnl']:.2f} na conta, {b['pnl']:.2f} no livro")
-                if abs((date.fromisoformat(t["fechado"]) - date.fromisoformat(b["fechado"])).days) > 1:
-                    diffs.append(f"{tag}: fechado a {t['fechado']} na conta, a {b['fechado']} no livro")
-        elif bs:
-            used.update(b["chave"] for b in bs)
-            if any(recent(b) for b in bs):
-                nums = ", ".join(f"#{b['n']}" for b in bs)
-                diffs.append(f"{ts[0]['simbolo']} de {ts[0]['aberto']}: {len(ts)} trades iguais na "
-                             f"conta e {len(bs)} no livro ({nums}); não dá para casar com certeza")
-        else:
-            for t in ts:
-                if recent(t):
-                    diffs.append(f"{t['simbolo']} {t['estrategia']} de {t['aberto']}: "
-                                 "na conta, sem linha igual no livro")
-    for b in book:
-        if b["chave"] not in used and recent(b):
-            diffs.append(f"#{b['n']} {b['simbolo']} {b['estrategia']} de {b['aberto']}: "
-                         "no livro, sem trade igual na conta")
+        tag = f"#{b['n']} {b['simbolo']}"
+        if not (recent(b) or any(recent(t) for t in ts)) or any(t.get("ajuste") for t in ts):
+            return
+        if ts[0]["aberto"] != b["aberto"]:
+            diffs.append(f"{tag}: aberto a {ts[0]['aberto']} na conta, a {b['aberto']} no livro")
+        fechos = [t["fechado"] for t in ts]
+        fechado = max(fechos) if all(fechos) else None
+        if fechado and not b["fechado"]:
+            diffs.append(f"{tag}: fechado na conta a {fechado}, aberto no livro")
+        elif b["fechado"] and not fechado:
+            diffs.append(f"{tag}: fechado no livro a {b['fechado']}, aberto na conta")
+        elif fechado:
+            pnls = [t["pnl"] for t in ts]
+            if None not in pnls + [b["pnl"]] and abs(sum(pnls) - b["pnl"]) > 5:
+                diffs.append(f"{tag}: P&L {sum(pnls):.2f} na conta, {b['pnl']:.2f} no livro. Na conta: "
+                             + "; ".join(m for t in ts for m in t.get("mov", [])))
+            if abs((date.fromisoformat(fechado) - date.fromisoformat(b["fechado"])).days) > 1:
+                diffs.append(f"{tag}: fechado a {fechado} na conta, a {b['fechado']} no livro")
+
+    def group(items, key):
+        g = defaultdict(list)
+        for x in items:
+            g[key(x)].append(x)
+        return g
+
+    def drop(ts, bs):
+        gone = {id(x) for x in ts + bs}
+        acc[:] = [t for t in acc if id(t) not in gone]
+        bk[:] = [b for b in bk if id(b) not in gone]
+
+    # 1. Símbolo, data e pernas iguais.
+    full = lambda t: (t["simbolo"].upper(), t["aberto"], _signature(t))  # noqa: E731
+    gb = group(bk, full)
+    for k, ts in group(acc, full).items():
+        bs = gb.get(k, [])
+        if len(ts) == len(bs) == 1:
+            link(ts, bs[0])
+            drop(ts, bs)
+    # 2. Várias ordens do mesmo dia que, somadas, são uma linha do livro.
+    day = lambda t: (t["simbolo"].upper(), t["aberto"])  # noqa: E731
+    ga = group(acc, day)
+    for k, bs in group(bk, day).items():
+        ts = ga.get(k, [])
+        if len(bs) == 1 and len(ts) > 1:
+            soma = {"simbolo": bs[0]["simbolo"], "pernas": [l for t in ts for l in t["pernas"]]}
+            if _signature(soma) == _signature(bs[0]):
+                link(ts, bs[0])
+                drop(ts, bs)
+    # 3. As mesmas pernas, com a data de abertura até 3 dias ao lado.
+    legs = lambda t: (t["simbolo"].upper(), _signature(t))  # noqa: E731
+    gb = group([b for b in bk if b["aberto"]], legs)
+    for k, ts in group([t for t in acc if not t.get("ajuste")], legs).items():
+        near = [(t, b) for t in ts for b in gb.get(k, [])
+                if abs((date.fromisoformat(t["aberto"]) - date.fromisoformat(b["aberto"])).days) <= 3]
+        for t, b in near:
+            if sum(x is t for x, _ in near) == 1 and sum(y is b for _, y in near) == 1:
+                link([t], b)
+                drop([t], [b])
+    # Futuros iguais no mesmo dia: o P&L ao cêntimo distingue-os. O livro regista o preço
+    # de venda e o de compra, não a ordem, por isso o sentido não conta aqui.
+    ga = group([t for t in acc if t["simbolo"].startswith("/") and t["pnl"] is not None and t["estrategia"] == "Futuro"], day)
+    for k, bs in group([b for b in bk if b["pnl"] is not None], day).items():
+        near = [(t, b) for t in ga.get(k, []) for b in bs if abs(t["pnl"] - b["pnl"]) <= 0.05]
+        for t, b in near:
+            if sum(x is t for x, _ in near) == 1 and sum(y is b for _, y in near) == 1:
+                link([t], b)
+                drop([t], [b])
+    # Posições mexidas por um split: a quantidade do livro não pode bater com a da conta.
+    split = {t["simbolo"].upper() for t in acc if t.get("ajuste")}
+    bk[:] = [b for b in bk if not (b["simbolo"] in split and _signature(b) and all(k[0] == "Stock" for k, _ in _signature(b)))]
+    acc[:] = [t for t in acc if not (t["simbolo"].upper() in split and t["estrategia"] == "Stock")]
+    # 4. O resto fica por casar; quase iguais vão numa só linha.
+    acc[:] = [t for t in acc if recent(t) and not t.get("ajuste")]
+    bk[:] = [b for b in bk if recent(b)]
+    ga = group(acc, day)
+    for k, bs in group(bk, day).items():
+        ts = ga.get(k, [])
+        if ts:
+            nums = ", ".join(f"#{b['n']}" for b in bs)
+            if len(ts) == len(bs) == 1:
+                diffs.append(f"{nums} {k[0]} de {k[1]}: {legs_text(ts[0])} na conta, {legs_text(bs[0])} no livro")
+            else:
+                diffs.append(f"{k[0]} de {k[1]}: {len(ts)} trade(s) na conta e {len(bs)} no livro ({nums}); "
+                             "não dá para casar com certeza")
+            drop(ts, bs)
+    same_legs = lambda t: (t["aberto"], _signature(t))  # noqa: E731
+    ga = group(acc, same_legs)
+    for k, bs in group(bk, same_legs).items():
+        ts = ga.get(k, [])
+        if len(ts) == len(bs) == 1:
+            diffs.append(f"#{bs[0]['n']} de {k[0]}: {ts[0]['simbolo']} na conta, {bs[0]['simbolo']} no livro")
+            drop(ts, bs)
+    diffs += [f"{t['simbolo']} {t['estrategia']} de {t['aberto']} ({legs_text(t)}): na conta, falta no livro" for t in acc]
+    diffs += [f"#{b['n']} {b['simbolo']} {b['estrategia']} de {b['aberto']} ({legs_text(b)}): no livro, não está na conta" for b in bk]
     return diffs
 
 
@@ -700,7 +922,7 @@ def _row(t, notes):
     n = {**notes.get(t["chave"], {}), **notes.get(t.get("chave_livro") or "", {})}
     return {"n": t.get("livro", t.get("n")), "s": t["simbolo"], "e": t["estrategia"],
             "a": t["aberto"], "f": t["fechado"], "d": days, "ivr": t.get("ivr"),
-            "p": t["pnl"] if t["fechado"] else None, "entrada": n.get("entrada"), "saida": n.get("saida")}
+            "p": t["pnl"] if t["fechado"] else None, "l": legs_text(t), "entrada": n.get("entrada"), "saida": n.get("saida")}
 
 
 def summary(con, account, positions, book_file=None, today=None):
@@ -737,11 +959,11 @@ def summary(con, account, positions, book_file=None, today=None):
 def export_csv(resumo, path=CSV_EXPORT):
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh, delimiter=";")
-        w.writerow(["Fonte", "Nº livro", "Símbolo", "Estratégia", "Abertura", "Fecho", "Dias",
+        w.writerow(["Fonte", "Nº livro", "Símbolo", "Estratégia", "Pernas", "Abertura", "Fecho", "Dias",
                     "IVR entrada", "P&L", "Motivo entrada", "Motivo saída"])
         for fonte, rows in (("tastytrade", resumo["conta"]), ("livro", resumo["livro"])):
             for r in rows:
-                vals = [fonte, r["n"], r["s"], r["e"], r["a"], r["f"], r["d"], r["ivr"], r["p"],
+                vals = [fonte, r["n"], r["s"], r["e"], r["l"], r["a"], r["f"], r["d"], r["ivr"], r["p"],
                         r["entrada"], r["saida"]]
                 # Vírgula decimal, para abrir bem no Excel em português. Texto que comece
                 # por = + - @ seria lido como fórmula.
